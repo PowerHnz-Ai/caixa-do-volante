@@ -1,0 +1,29 @@
+# Caixa do Volante
+
+Controle financeiro para motorista de aplicativo que roda com carro alugado: lançamento diário de receitas, quilometragem e despesas, saldo da operação, meta do dia, limite de km do plano e valor mínimo por km e por hora para aceitar uma corrida.
+
+É um app de página única que se instala na tela de início do telefone e funciona sem internet.
+
+## Instalar no iPhone
+
+1. Abra o endereço do app no Safari.
+2. Toque em Compartilhar e depois em **Adicionar à Tela de Início**.
+3. Abra pelo ícone novo. Ele roda em tela cheia.
+
+No Android, abra no Chrome e toque em **Instalar app** no menu.
+
+## Onde ficam os dados
+
+Os lançamentos ficam guardados só no aparelho, no armazenamento do próprio navegador. Nada é enviado para a internet. Na aba **Plano** há uma cópia de segurança em texto, para guardar ou levar a outro aparelho.
+
+## Pastas
+
+- `docs/`: o app publicado (página, ícones, manifesto e o arquivo que permite abrir sem internet).
+- `fonte/`: a página de origem, o script que monta `docs/` e os testes das contas.
+
+Para montar de novo depois de alterar a página:
+
+```
+node fonte/montar-app.js fonte/controle-motorista.html docs
+node fonte/teste-contas.js fonte/controle-motorista.html
+```
