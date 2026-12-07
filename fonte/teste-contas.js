@@ -132,6 +132,101 @@ eq('mes: ocorrencias listadas', mo.ocorrencias.length, 2); eq('mes: faturamento 
 eq('melhor dia ignora o parado', c.porDiaDaSemana(cfg, ck.v, Do)[3].n, 0); eq('operacao: parados', c.resultadoOperacao(cfg, ck.v, Do, '2026-12-07').parados, 1);
 eq('dia sem ocorrencia', c.derivar({ '2026-12-01': { uber: 1 } })['2026-12-01'].oc, null);
 
+// aluguel informado por semana (a locadora cobrou diferente do plano)
+const cfgA = c.normCfg(Object.assign({}, cfg, { alugSem: { '2026-11-23': 760 } }));
+eq('aluguel informado na semana', c.planoDe(cfgA, '2026-11-23').aluguel, 760); eq('aluguel informado: marca ajustado', c.planoDe(cfgA, '2026-11-23').ajustado, true);
+eq('aluguel informado: guarda o do plano', c.planoDe(cfgA, '2026-11-23').aluguelPlano, 700); eq('outras semanas seguem o plano', c.planoDe(cfgA, '2026-11-30').aluguel, 700);
+eq('semana sem valor informado nao e ajustada', c.planoDe(cfgA, '2026-11-30').ajustado, false);
+eq('semana com aluguel informado: lucro', c.resultadoSemana(cfgA, ck.v, D, '2026-11-23').lucro, 303 - 60);
+eq('dia com aluguel informado', c.resultadoDia(cfgA, ck.v, D['2026-11-23'], c.planoDe(cfgA, '2026-11-23')).alug, 760 / 6);
+eq('operacao com aluguel informado', c.resultadoOperacao(cfgA, ck.v, D, '2026-11-27').saldo, 243);
+eq('mes com aluguel informado', c.resultadoMes(cfgA, ck.v, D, 2026, 11, '2026-11-27').alug, 760 / 7 * 5);
+eq('aluguel zero informado vale', c.planoDe(c.normCfg(Object.assign({}, cfg, { alugSem: { '2026-11-23': 0 } })), '2026-11-23').aluguel, 0);
+eq('aluguel informado com a semana deslocada', c.planoDe(cfgA, '2026-11-18').aluguel, 760); eq('aluguel informado fora da semana', c.planoDe(cfgA, '2026-11-16').aluguel, 700);
+const cfgHA = c.normCfg(Object.assign({}, cfgH, { alugSem: { '2026-11-16': 650 } }));
+eq('historico de plano + aluguel informado', c.planoDe(cfgHA, '2026-11-16').aluguel, 650); eq('historico de plano mantem o limite', c.planoDe(cfgHA, '2026-11-16').kmLimite, 1200);
+eq('historico de plano: valor do plano antigo', c.planoDe(cfgHA, '2026-11-16').aluguelPlano, 600);
+eq('minimos com aluguel da semana', c.minimos(cfg, ck.v, 760).receitaNec, m.receitaNec + 60); eq('minimos sem aluguel informado', c.minimos(cfg, ck.v).aluguel, 700);
+eq('config antiga sem alugSem', Object.keys(c.normCfg({ aluguel: 700 }).alugSem).length, 0); eq('alugSem invalido vira vazio', Object.keys(c.normCfg({ alugSem: [1, 2] }).alugSem).length, 0);
+
+// hodômetro atual
+eq('hodometro: ultimo registro', c.odometroAtual(dias), 45990);
+eq('hodometro: soma km a mao depois', c.odometroAtual(Object.assign({}, dias, { '2026-11-27': { km: 150 } })), 46140);
+eq('hodometro: sem registro', c.odometroAtual({ '2026-11-27': { km: 150 } }), 0);
+eq('hodometro: leitura digitada depois', c.odometroAtual(dias, { km: 46300, em: '2026-11-27' }), 46300);
+eq('hodometro: leitura digitada menor nao reduz', c.odometroAtual(dias, { km: 45000, em: '2026-11-27' }), 45990);
+eq('hodometro: leitura antiga, registros depois valem', c.odometroAtual(dias, { km: 45100, em: '2026-11-23' }), 45990);
+eq('hodometro: leitura digitada sem lancamentos', c.odometroAtual({}, { km: 30000, em: '2026-11-27' }), 30000);
+eq('hodometro: leitura digitada + km a mao depois', c.odometroAtual({ '2026-11-28': { km: 120 } }, { km: 30000, em: '2026-11-27' }), 30120);
+eq('config guarda a leitura do hodometro', c.normCfg({ odo: { km: 30000, em: '2026-11-27' } }).odo.km, 30000); eq('config sem leitura', c.normCfg({ odo: { km: 0 } }).odo, null);
+// carro trocado: a leitura confirmada vale mesmo sendo menor que a dos lançamentos
+const baseZ = { km: 12000, em: '2026-11-27', zera: true };
+eq('hodometro: carro trocado, leitura menor vale', c.odometroAtual(dias, baseZ), 12000);
+eq('hodometro: carro trocado + km a mao depois', c.odometroAtual(Object.assign({}, dias, { '2026-11-28': { km: 100 } }), baseZ), 12100);
+eq('hodometro: carro trocado + registro depois', c.odometroAtual(Object.assign({}, dias, { '2026-11-28': { odoIni: 12000, odoFim: 12180 } }), baseZ), 12180);
+eq('hodometro: carro trocado, leitura da vespera + registro de hoje', c.odometroAtual(Object.assign({}, dias, { '2026-11-28': { odoIni: 12000, odoFim: 12180 } }), { km: 12000, em: '2026-11-27', zera: true }), 12180);
+eq('hodometro: leitura da vespera + km a mao de hoje', c.odometroAtual(Object.assign({}, dias, { '2026-11-28': { km: 180 } }), { km: 46300, em: '2026-11-27' }), 46480);
+eq('config guarda carro trocado', c.normCfg({ odo: { km: 12000, em: '2026-11-27', zera: true } }).odo.zera, true);
+eq('manutencao com carro trocado pede refazer', c.manutencoes(c.normCfg({ manut: [{ nome: 'Óleo', cada: 10000, feitoKm: 40000 }] }), 12000)[0].st, 'troca');
+
+// manutenção preventiva por km
+const cfgM = c.normCfg(Object.assign({}, cfg, { manut: [{ nome: 'Troca de óleo', cada: 10000, feitoKm: 40000 }, { nome: 'Revisão', cada: 10000, feitoKm: 36500 },
+  { nome: 'Pneus', cada: 10000, feitoKm: 35000 }, { nome: 'Filtro', cada: 5000, feitoKm: 90000 }] }));
+const mt = c.manutencoes(cfgM, 45990);
+eq('manutencao em dia', mt[0].st, 'ok'); eq('manutencao: falta', mt[0].falta, 4010); eq('manutencao: progresso', mt[0].pct, 0.599);
+eq('manutencao perto', mt[1].st, 'perto'); eq('manutencao perto: falta', mt[1].falta, 510);
+eq('manutencao vencida', mt[2].st, 'vencida'); eq('manutencao vencida: passou', mt[2].falta, -990); eq('manutencao vencida: barra cheia', mt[2].pct, 1);
+eq('manutencao: carro trocado', mt[3].st, 'troca'); eq('manutencao sem hodometro', c.manutencoes(cfgM, 0)[0].st, 'sem');
+eq('config antiga sem manutencao', c.normCfg({ aluguel: 700 }).manut.length, 0);
+
+// reserva do aluguel
+const rs = c.reservaAluguel(cfg, D, '2026-11-27');
+eq('reserva: vence na virada da semana', rs.vence, '2026-11-30'); eq('reserva: faltam dias', rs.faltam, 3); eq('reserva: valor', rs.valor, 700);
+eq('reserva: por dia trabalhado', rs.porDia, 700 / 6); eq('reserva: dias trabalhados', rs.trabalhados, 4); eq('reserva: deveria ter', rs.deveria, 700 / 6 * 4);
+eq('reserva: vence hoje', c.reservaAluguel(cfg, D, '2026-11-23').venceHoje, true); eq('reserva: nao vence hoje', rs.venceHoje, false);
+eq('reserva: usa o aluguel informado da proxima semana', c.reservaAluguel(c.normCfg(Object.assign({}, cfg, { alugSem: { '2026-11-30': 820 } })), D, '2026-11-27').valor, 820);
+eq('reserva: teto no valor', c.reservaAluguel(Object.assign({}, cfg, { diasSem: 3 }), D, '2026-11-27').deveria, 700);
+
+// consumo real pelos litros abastecidos
+const dc = {
+  '2026-12-01': { uber: 300, km: 250, abast: 180, abastL: 30 },
+  '2026-12-02': { uber: 300, km: 240 },
+  '2026-12-03': { uber: 300, km: 260, abast: 240, abastL: 40 },
+  '2026-12-04': { uber: 300, km: 220, abast: 110, abastL: 20 },
+};
+const cr = c.consumoReal(c.derivar(dc));
+eq('consumo real: km/L', cr.kmL, 12); eq('consumo real: km', cr.km, 720); eq('consumo real: litros', cr.litros, 60); eq('consumo real: abastecimentos', cr.n, 3);
+eq('consumo real: preco medio do litro', cr.precoMedio, 530 / 90); eq('consumo real: custo por km', cr.custoKm, 530 / 90 / 12);
+eq('consumo real: um abastecimento nao basta', c.consumoReal(c.derivar({ '2026-12-01': { km: 300, abast: 100, abastL: 20 } })).ok, false);
+const cq = c.consumoReal(c.derivar(Object.assign({}, dc, { '2026-12-02': { uber: 300, km: 240, abast: 100 } })));
+eq('consumo real: abastecimento sem litros interrompe o trecho', cq.km, 220); eq('consumo real: trecho restante', cq.kmL, 11);
+const dt = {}; [[1, 30], [2, 25], [3, 25], [4, 25], [5, 30], [6, 32]].forEach(x => { dt['2026-12-0' + x[0]] = { km: 300, abast: x[1] * 6, abastL: x[1] }; });
+const ct = c.consumoReal(c.derivar(dt));
+eq('consumo: trechos', ct.trechos, 5); eq('consumo: media anterior', ct.anterior, 12); eq('consumo: media recente', ct.recente, 600 / 62); eq('consumo piorou', ct.piorou, true);
+const dp = {}; [[1, 30], [2, 8], [3, 8], [4, 8], [5, 12], [6, 12]].forEach(x => { dp['2026-12-0' + x[0]] = { km: 100, abast: x[1] * 6, abastL: x[1] }; });
+const cp = c.consumoReal(c.derivar(dp));
+eq('consumo: trechos curtos tem media', cp.recente, 200 / 24); eq('consumo: trechos curtos nao acusam piora', cp.piorou, false);
+eq('litros do dia', c.derivar({ '2026-12-01': { km: 10, abast: 100, abastL: 17.5 } })['2026-12-01'].abastL, 17.5); eq('dia antigo sem litros', D['2026-11-23'].abastL, 0);
+
+// fechamento do mês
+const Df = c.derivar(Object.assign({}, dias, {
+  '2026-12-01': { uber: 400, n99: 100, odoIni: 46000, odoFim: 46260, horas: 10, gastos: [] },
+  '2026-12-02': { uber: 200, n99: 50, odoIni: 46260, odoFim: 46480, horas: 9, gastos: [{ nome: 'Lanche', valor: 20 }] },
+  '2026-12-03': { oc: { tipo: 'Manutenção', parado: true, nota: '' }, gastos: [] },
+}));
+const fm = c.fechamentoMes(cfg, ck.v, Df, 2026, 12, '2026-12-07');
+eq('fechamento: mes', fm.atual.fat, 750); eq('fechamento: tem mes anterior', fm.temAnterior, true); eq('fechamento: mes anterior', fm.anterior.fat, 1580);
+eq('fechamento: melhor dia', fm.melhorDia.id, '2026-12-01'); eq('fechamento: pior dia', fm.piorDia.id, '2026-12-02');
+eq('fechamento: semanas do mes', fm.semanas.length, 1); eq('fechamento: semana', fm.semanas[0].inicio, '2026-11-30');
+eq('fechamento: janeiro olha dezembro', c.fechamentoMes(cfg, ck.v, Df, 2027, 1, '2027-01-05').anterior.fat, 750);
+eq('fechamento: sem mes anterior', c.fechamentoMes(cfg, ck.v, D, 2026, 11, '2026-11-27').temAnterior, false);
+eq('fechamento: dias estimados fora dos destaques', c.fechamentoMes(cfg, ck.v, De, 2026, 11, '2026-11-27').melhorDia.id, '2026-11-25');
+
+// evolução: saldo acumulado e rendimento por semana
+eq('evolucao: acumulado da ultima semana = saldo', op2.semanas[op2.semanas.length - 1].acum, op2.saldo); eq('evolucao: acumulado da primeira semana', op2.semanas[0].acum, 303);
+eq('evolucao: acumulado desconta o gasto inicial', c.resultadoOperacao(Object.assign({}, cfg, { invest: 500 }), ck.v, D, '2026-12-08').semanas[0].acum, -197);
+eq('evolucao: R$/km da semana', op1.semanas[0].rkm, 1580 / 960); eq('evolucao: semana sem lancamento', op2.semanas[1].rkm, 0);
+
 console.log(fails ? fails + ' FALHAS' : 'TODAS AS CONTAS CONFEREM');
 
 // harness para o navegador: página + armazenamento e leitura de imagem simulados

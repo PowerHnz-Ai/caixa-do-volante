@@ -2,6 +2,8 @@
 
 Controle financeiro para motorista de aplicativo que roda com carro alugado: lançamento diário de receitas, quilometragem e despesas, saldo da operação, meta do dia, limite de km do plano e valor mínimo por km e por hora para aceitar uma corrida.
 
+Também faz o fechamento do mês, mostra a evolução semana a semana em gráficos, avisa da manutenção pelo hodômetro, calcula o consumo real pelos litros abastecidos, lembra de separar o aluguel e aceita o valor cobrado em cada semana quando ele foge do valor do plano.
+
 É um app de página única que se instala na tela de início do telefone e funciona sem internet.
 
 ## Instalar no iPhone
@@ -14,7 +16,9 @@ No Android, abra no Chrome e toque em **Instalar app** no menu.
 
 ## Onde ficam os dados
 
-Os lançamentos ficam guardados só no aparelho, no armazenamento do próprio navegador. Nada é enviado para a internet. Na aba **Plano** há uma cópia de segurança em texto, para guardar ou levar a outro aparelho.
+Os lançamentos ficam guardados só no aparelho, no armazenamento do próprio navegador. Na aba **Plano** há uma cópia de segurança em texto, para guardar ou levar a outro aparelho.
+
+A cópia automática na nuvem é opcional e vem desligada. Quem liga informa um repositório particular do próprio GitHub e uma chave de acesso limitada a esse repositório. A partir daí o app envia uma cópia a cada lançamento salvo. A chave fica guardada só no aparelho e só é enviada ao GitHub, e o app recusa repositório público. Sem essa cópia ligada, nada é enviado para a internet.
 
 ## Pastas
 

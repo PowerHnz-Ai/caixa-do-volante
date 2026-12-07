@@ -24,7 +24,7 @@
   --accent:#1E3A8A; --accent-t:#1E3A8A; --accent-soft:#E4EAF8; --ring:rgba(30,58,138,.22);
   --cta-a:#A16207; --cta-b:#854D0E; --cta-line:#6F3F0A; --on-accent:#FFFFFF; --cta-ts:rgba(60,30,0,.40); --cta-press:rgba(60,30,0,.40);
   --sel-a:#24449C; --sel-b:#1E3A8A; --sel-line:#172E6E; --on-sel:#FFFFFF;
-  --good:#0B7A55; --warn:#B45309; --bad:#B91C1C;
+  --good:#0B7A55; --warn:#B45309; --bad:#B91C1C; --series:#2B55C5;
   --good-bg:#E3F5EC; --warn-bg:#FFEDD5; --bad-bg:#FBE6E6;
   --hero-a:#0F172A; --hero-b:#16224A; --hero-c:#1E3A8A; --on-hero:#F8FAFC; --hero-muted:#B9C5DB;
   --hero-line:rgba(255,255,255,.12); --hero-pill:rgba(255,255,255,.07); --hero-sheen:rgba(255,255,255,.10); --gold:#D9B45F;
@@ -49,7 +49,7 @@
   --accent:#3B5BB5; --accent-t:#93B4FF; --accent-soft:#15213F; --ring:rgba(147,180,255,.30);
   --cta-a:#E0B251; --cta-b:#B8861F; --cta-line:#8E6512; --on-accent:#1B1404; --cta-ts:rgba(255,240,200,.40); --cta-press:rgba(60,30,0,.45);
   --sel-a:#2F52B4; --sel-b:#24449C; --sel-line:#3B5BB5; --on-sel:#FFFFFF;
-  --good:#4ED3A0; --warn:#FDBA74; --bad:#FF8A8A;
+  --good:#4ED3A0; --warn:#FDBA74; --bad:#FF8A8A; --series:#6E97F5;
   --good-bg:#0E2F25; --warn-bg:#3A1E0A; --bad-bg:#3A1719;
   --hero-a:#0B1226; --hero-b:#15224C; --hero-c:#23449C;
   --hi:inset 0 1px 0 rgba(255,255,255,.07);
@@ -69,7 +69,7 @@
   --accent:#3B5BB5; --accent-t:#93B4FF; --accent-soft:#15213F; --ring:rgba(147,180,255,.30);
   --cta-a:#E0B251; --cta-b:#B8861F; --cta-line:#8E6512; --on-accent:#1B1404; --cta-ts:rgba(255,240,200,.40); --cta-press:rgba(60,30,0,.45);
   --sel-a:#2F52B4; --sel-b:#24449C; --sel-line:#3B5BB5; --on-sel:#FFFFFF;
-  --good:#4ED3A0; --warn:#FDBA74; --bad:#FF8A8A;
+  --good:#4ED3A0; --warn:#FDBA74; --bad:#FF8A8A; --series:#6E97F5;
   --good-bg:#0E2F25; --warn-bg:#3A1E0A; --bad-bg:#3A1719;
   --hero-a:#0B1226; --hero-b:#15224C; --hero-c:#23449C;
   --hi:inset 0 1px 0 rgba(255,255,255,.07);
@@ -176,6 +176,7 @@ button:focus-visible,.filebtn:focus-within{outline:2px solid var(--accent);outli
 .hint{font-size:.82rem;color:var(--muted)}
 .hint strong{color:var(--ink);font-weight:600}
 .hint.big{font-size:.95rem}
+.hint:empty{display:none}
 .daterow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.55rem;align-items:center}
 .daterow input{min-width:0;font-size:1.3rem;padding-inline:.6rem}
 .navt{font-size:1.25rem;text-align:center;font-family:var(--display);font-weight:600;letter-spacing:0}
@@ -195,6 +196,8 @@ button.danger{color:var(--bad)}
 button.sq{width:3.3rem;min-width:3.3rem;padding:0}
 button.linkbtn{border:0;background:transparent;box-shadow:none;color:var(--accent-t);padding:.35rem 0;min-height:2.8rem;justify-content:flex-start;align-self:flex-start;text-align:left}
 button.linkbtn:active:not(:disabled){box-shadow:none;opacity:.7}
+button.linkbtn.quiet{color:var(--muted)}
+button.linkbtn.danger{color:var(--bad)}
 .filebtn{width:100%;border-style:dashed;border-color:var(--accent-t);color:var(--accent-t);margin-bottom:.4rem}
 .filebtn.off{opacity:.6;pointer-events:none}
 .btnrow{display:flex;gap:.6rem;flex-wrap:wrap}
@@ -221,6 +224,7 @@ button.linkbtn:active:not(:disabled){box-shadow:none;opacity:.7}
 .ocbox strong{color:var(--warn)}
 .tag{display:inline-block;font-size:.74rem;font-weight:600;border-radius:999px;padding:.04rem .55rem;margin-left:.35rem;vertical-align:middle;white-space:nowrap;
   background:var(--warn-bg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 22%,transparent)}
+.tag.nt{margin-left:0;background:var(--accent-soft);color:var(--accent-t);border-color:color-mix(in srgb,var(--accent-t) 22%,transparent)}
 .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.3rem;padding:1.1rem .5rem;color:var(--muted)}
 .empty strong{color:var(--ink);font-size:1.15rem;font-weight:600;line-height:1.2}
 
@@ -237,6 +241,11 @@ button.linkbtn:active:not(:disabled){box-shadow:none;opacity:.7}
 .sumline b{font-family:var(--display);font-size:1.55rem;font-weight:700;font-variant-numeric:tabular-nums}
 .prog{height:.6rem;border-radius:.3rem;background:var(--sunk);border:1px solid var(--line);overflow:hidden;box-shadow:var(--e-in)}
 .prog > i{display:block;height:100%;background:var(--good)}
+.prog.n > i{background:linear-gradient(90deg,var(--sel-b),var(--sel-a))}
+.prog.w > i{background:var(--warn)}
+.prog.b > i{background:var(--bad)}
+.row .v.sm{font-family:var(--body);font-size:.98rem;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.wrn{color:var(--warn)}
 
 /* despesas, fontes e ocorrências */
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}
@@ -250,24 +259,91 @@ button.chip.on{color:var(--on-sel);border-color:var(--sel-line);background:linea
 .addx{display:grid;grid-template-columns:1.25fr 1fr;gap:.7rem;align-items:end}
 .addg{display:grid;grid-template-columns:1fr auto;gap:.6rem;align-items:end}
 
-.daylist button{display:grid;grid-template-columns:1fr auto auto;gap:.7rem;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);
+.daylist > button{display:grid;grid-template-columns:1fr auto auto;gap:.7rem;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);
   border-radius:0;background:transparent;box-shadow:none;padding:.75rem 0;min-height:3.3rem;font-weight:500;font-size:1rem;align-items:baseline;justify-content:initial}
-.daylist button:active:not(:disabled){box-shadow:none;opacity:.7}
-.daylist button:last-child{border-bottom:0}
+.daylist > button:active:not(:disabled){box-shadow:none;opacity:.7}
+.daylist > button:last-child{border-bottom:0}
 .daylist .d{min-width:0}
 .daylist .n{font-family:var(--display);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hist button{align-items:center}
-.hist button .d{display:flex;flex-direction:column;gap:.05rem}
-.hist button .d b{font-weight:600;font-size:1.02rem}
-.hist button .n .ic{display:block}
+.hist > button{align-items:center}
+.hist > button .d{display:flex;flex-direction:column;gap:.05rem}
+.hist > button .d b{font-weight:600;font-size:1.02rem}
+.hist > button .n .ic{display:block}
+
+/* caixa de edição que abre dentro de um cartão ou de uma lista (aluguel de uma semana, hodômetro) */
+.edbox{display:flex;flex-direction:column;gap:.8rem;padding:.9rem;border-radius:1.05rem;background:var(--sunk);border:1px solid var(--line);box-shadow:var(--e-in)}
+.edbox .field input{background:var(--surface)}
+.daylist > .edbox{margin:.2rem 0 .9rem}
+.daylist > button[aria-expanded="true"] .n .ic{transform:rotate(90deg)}
+
+/* lembretes do dia: aluguel que vence e manutenção chegando */
+.card.rems{gap:0;padding-block:.3rem}
+.rem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.75rem;align-items:center;padding:.8rem 0;border-bottom:1px solid var(--line);text-align:left}
+.rem:last-child{border-bottom:0}
+button.rem{grid-template-columns:auto minmax(0,1fr) auto;width:100%;min-height:3.3rem;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none;font-weight:400;justify-content:initial}
+button.rem:last-child{border-bottom:0}
+button.rem:active:not(:disabled){box-shadow:none;opacity:.7}
+.rem-t{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.rem-t b{font-weight:600;font-size:1.02rem;line-height:1.3}
+
+/* fechamento do mês: cada medida contra o mês anterior */
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.05rem .9rem;align-items:baseline;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.cmp:last-child{border-bottom:0}
+.cmp .k{color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.cmp .v{font-family:var(--display);font-weight:600;font-size:1.28rem;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2;text-align:right}
+.dl{display:inline-flex;align-items:center;gap:.2rem;justify-self:end;font-size:.88rem;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dl .ic{width:1em;height:1em;stroke-width:2.4}
+.dl.pos{color:var(--good)} .dl.neg{color:var(--bad)}
+
+/* manutenção do carro */
+.mnt{display:flex;flex-direction:column;gap:.4rem;padding:.85rem 0;border-bottom:1px solid var(--line)}
+.mnt:first-child{padding-top:0}
+.mnt:last-child{border-bottom:0;padding-bottom:0}
+.mnt-top{display:flex;justify-content:space-between;gap:.8rem;align-items:baseline}
+.mnt-top .gn{font-weight:600;font-size:1.04rem;min-width:0;overflow-wrap:anywhere}
+.mnt-st{font-family:var(--display);font-weight:600;font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mnt-act{display:flex;flex-wrap:wrap;gap:0 1.5rem}
+
+/* gráficos de evolução: marcas finas na cor da série, grade discreta, texto sempre nas cores de texto */
+.charts{display:flex;flex-direction:column;gap:1.35rem}
+.ch-h{display:flex;justify-content:space-between;align-items:flex-end;gap:.8rem;margin-bottom:.3rem}
+.ch-read{display:flex;flex-direction:column;align-items:flex-end;text-align:right;min-width:0}
+.ch-read b{font-family:var(--display);font-weight:700;font-size:1.45rem;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ch-read span{font-size:.82rem;color:var(--muted);white-space:nowrap}
+svg.chart{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;border-radius:.5rem}
+svg.chart:focus{outline:none}
+svg.chart:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .zero{stroke:var(--ctl);stroke-width:1}
+.chart .tk{font-family:var(--body);font-size:11.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.chart .vl{font-family:var(--body);font-size:12px;font-weight:600;fill:var(--ink);font-variant-numeric:tabular-nums;paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.chart .bar{fill:var(--series)}
+.chart.sel .bar{opacity:.4}
+.chart.sel .bar.on{opacity:1}
+.chart .ln{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .ar{fill:var(--series);fill-opacity:.1;stroke:none}
+.chart .ref{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+.chart .cx{stroke:var(--ctl);stroke-width:1}
+.chart .pt{fill:var(--series)}
+.chart .dot,.chart .mk{fill:var(--series);stroke:var(--surface);stroke-width:2}
+.chart .hit{fill:transparent;pointer-events:all}
+.ch-cap{display:flex;align-items:center;gap:.5rem;margin-top:.15rem;font-size:.82rem;color:var(--muted)}
+.ch-cap svg.chart{width:1.4rem;flex:none;touch-action:auto}
+
+/* passo a passo e links dentro dos cartões */
+.passos{margin:0;padding-left:1.35rem;display:flex;flex-direction:column;gap:.55rem;font-size:.97rem}
+.passos li{padding-left:.15rem}
+.passos li::marker{font-weight:700;color:var(--accent-t)}
+.card a{color:var(--accent-t);font-weight:600;text-decoration:underline;text-underline-offset:.16em}
 
 /* tabela de bolso */
-.pocket{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;align-items:start}
+.pocket{display:grid;grid-template-columns:1fr 1.14fr;gap:.75rem;align-items:start}
 .pocket table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .pocket th{font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .pocket td,.pocket th{padding:.5rem .1rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .pocket td:first-child,.pocket th:first-child{text-align:left}
-.pocket td:last-child{font-family:var(--display);font-weight:600;font-size:1.28rem}
+.pocket td:last-child{font-family:var(--display);font-weight:600;font-size:1.2rem;padding-left:.35rem}
+@media (max-width:359px){.pocket{grid-template-columns:1fr;gap:1rem}} /* tela estreita: uma tabela embaixo da outra */
 
 /* dias da semana e planos */
 .wk{display:grid;grid-template-columns:5rem 1fr auto;gap:.6rem;align-items:center;padding:.4rem 0}
@@ -321,7 +397,10 @@ function weekStart(dateStr,startDow){const d=parseYmd(dateStr);const diff=(d.get
 
 function normCfg(raw){
   const c=Object.assign({aluguel:0,kmLimite:1500,kmExced:0,inicioSem:1,combTipo:'gasolina',precoComb:0,consumoGas:0,consumoEta:0,
-    metaMensal:0,kmPlan:0,kmPessSem:0,diasSem:6,horasDia:10,despDia:0,aprov:70,invest:0,planos:[],planoHist:[],fontes:[]},raw||{});
+    metaMensal:0,kmPlan:0,kmPessSem:0,diasSem:6,horasDia:10,despDia:0,aprov:70,invest:0,planos:[],planoHist:[],fontes:[],manut:[],alugSem:{},odo:null},raw||{});
+  if(!Array.isArray(c.manut))c.manut=[];
+  if(!c.alugSem||typeof c.alugSem!=='object'||Array.isArray(c.alugSem))c.alugSem={};
+  if(!(c.odo&&typeof c.odo==='object'&&c.odo.km>0&&c.odo.em))c.odo=null;
   c.fontes=Array.isArray(c.fontes)?c.fontes.map(function(x){return String(x||'').trim()}).filter(function(x){return x}):[];
   if(!(c.consumoGas>0)&&raw&&raw.consumo>0)c.consumoGas=raw.consumo;
   if(!(c.despDia>0)&&raw&&raw.alimDia>0)c.despDia=raw.alimDia;
@@ -355,7 +434,7 @@ function derivar(dias){
     // ocorrência do dia (manutenção, imprevisto): parado = não trabalhou; senão, rendeu menos
     const oc=(d.oc&&typeof d.oc==='object'&&d.oc.tipo)?{tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:d.oc.horas>0?d.oc.horas:0}:null;
     const ativo=((d.uber||0)+(d.n99||0)+outras)>0||km>0||(d.horas||0)>0; // dia com trabalho de verdade
-    out[id]={uber:d.uber||0,n99:d.n99||0,outras:outras,receitas:receitas,horas:d.horas||0,abast:d.abast||0,corridas:d.corridas||0,
+    out[id]={uber:d.uber||0,n99:d.n99||0,outras:outras,receitas:receitas,horas:d.horas||0,abast:d.abast||0,abastL:d.abastL>0?d.abastL:0,corridas:d.corridas||0,
       odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,kmPess:kmPess,kmTot:km+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est,oc:oc,parado:!!(oc&&oc.parado),ativo:ativo};
   }
   return out;
@@ -393,10 +472,20 @@ function totaisLote(dias,ids){
 }
 function ultimoOdo(dias,antes){let r=0,rid='';for(const id in dias){if(id<antes&&id>rid&&dias[id].odoFim>0){rid=id;r=dias[id].odoFim}}return r}
 
-// plano de locação que valia na semana: histórico para semanas antigas, o atual para as demais
+// aluguel informado para a semana, quando a locadora cobrou diferente do plano; null se não houver
+function alugInformado(cfg,inicioSemana){
+  const m=cfg.alugSem;if(!m)return null;
+  let v=m[inicioSemana];
+  // se o dia de início da semana mudou depois, vale o valor informado para uma data dentro desta semana
+  if(v==null){let fim='';for(const k in m){if(k<=inicioSemana)continue;if(!fim)fim=ymd(addDays(parseYmd(inicioSemana),6));if(k<=fim){v=m[k];break}}}
+  return v!=null&&isFinite(v)&&v>=0?Number(v):null;
+}
+// plano de locação que valia na semana: histórico para semanas antigas, o atual para as demais.
+// O aluguel pode oscilar: se a semana tem um valor cobrado informado, ele vale no lugar do valor do plano.
 function planoDe(cfg,inicioSemana){
   let best=null;for(const h of cfg.planoHist||[]){if(h&&h.ate>=inicioSemana&&(!best||h.ate<best.ate))best=h}
-  const p=best||cfg;return {aluguel:p.aluguel||0,kmLimite:p.kmLimite||0,kmExced:p.kmExced||0};
+  const p=best||cfg,ov=alugInformado(cfg,inicioSemana),aj=ov!=null;
+  return {aluguel:aj?ov:(p.aluguel||0),aluguelPlano:p.aluguel||0,ajustado:aj,kmLimite:p.kmLimite||0,kmExced:p.kmExced||0};
 }
 // custo de combustível por km: média real dos abastecimentos depois de 3.000 km de histórico, senão a estimativa do plano
 function custoKm(cfg,D){
@@ -407,16 +496,17 @@ function custoKm(cfg,D){
   return {v:est,real:false,est:est};
 }
 // mínimos para a semana fechar a meta rodando kmPlan
-function minimos(cfg,ckm){
+function minimos(cfg,ckm,alugSemana){
+  const alug=alugSemana!=null&&isFinite(alugSemana)&&alugSemana>=0?alugSemana:cfg.aluguel; // aluguel cobrado nesta semana, se informado
   const metaSem=cfg.metaMensal*12/52;
   const K=cfg.kmPlan>0?cfg.kmPlan:cfg.kmLimite;
   const kmTrab=Math.max(1,K-(cfg.kmPessSem||0));
   const kmExc=Math.max(0,K-cfg.kmLimite),custoExc=kmExc*cfg.kmExced;
   const despSem=cfg.despDia*cfg.diasSem,combSem=K*ckm;
-  const receitaNec=cfg.aluguel+despSem+metaSem+combSem+custoExc;
+  const receitaNec=alug+despSem+metaSem+combSem+custoExc;
   const aprov=cfg.aprov>0?cfg.aprov/100:1,horasSem=cfg.diasSem*cfg.horasDia;
   const porKm=receitaNec/kmTrab,porHora=horasSem>0?receitaNec/horasSem:0;
-  return {metaSem:metaSem,K:K,kmTrab:kmTrab,kmExc:kmExc,custoExc:custoExc,despSem:despSem,combSem:combSem,receitaNec:receitaNec,
+  return {aluguel:alug,metaSem:metaSem,K:K,kmTrab:kmTrab,kmExc:kmExc,custoExc:custoExc,despSem:despSem,combSem:combSem,receitaNec:receitaNec,
     aprov:aprov,horasSem:horasSem,porKm:porKm,porHora:porHora,porKmOferta:porKm/aprov,porMinOferta:porHora/60/aprov,kmExtraMin:ckm+cfg.kmExced};
 }
 function somaDias(lista){
@@ -486,10 +576,11 @@ function resultadoOperacao(cfg,ckm,D,hoje){
   let prim=null;for(const id in D){if(!prim||id<prim)prim=id}
   const o={inicio:prim,semanas:[],fat:0,uber:0,n99:0,outras:0,comb:0,desp:0,alug:0,exc:0,km:0,horas:0,dias:0,parados:0,invest:cfg.invest>0?cfg.invest:0,gasto:0,saldo:0};
   if(prim){
-    const sd=cfg.inicioSem||0,ultima=weekStart(hoje,sd);let w=weekStart(prim,sd),guard=0;
+    const sd=cfg.inicioSem||0,ultima=weekStart(hoje,sd);let w=weekStart(prim,sd),guard=0,acum=-o.invest;
     while(w<=ultima&&guard<520){
-      const r=resultadoSemana(cfg,ckm,D,w);
-      o.semanas.push({inicio:w,lucro:r.lucro,fat:r.fat,n:r.n,km:r.kmTot});
+      const r=resultadoSemana(cfg,ckm,D,w);acum+=r.lucro;
+      // acum: saldo da operação ao fim de cada semana, para o gráfico de evolução
+      o.semanas.push({inicio:w,lucro:r.lucro,fat:r.fat,n:r.n,km:r.kmTot,kmTurno:r.km,rkm:r.rkm,horas:r.horas,rh:r.rh,aluguel:r.plano.aluguel,acum:acum});
       o.fat+=r.fat;o.uber+=r.uber;o.n99+=r.n99;o.outras+=r.outras;o.comb+=r.comb+r.combFora;o.desp+=r.desp;o.alug+=r.plano.aluguel;o.exc+=r.custoExc;
       o.km+=r.kmTot;o.horas+=r.horas;o.dias+=r.n;o.parados+=r.parados;
       w=ymd(addDays(parseYmd(w),7));guard++;
@@ -497,6 +588,70 @@ function resultadoOperacao(cfg,ckm,D,hoje){
   }
   o.gasto=o.comb+o.desp+o.alug+o.exc+o.invest;o.saldo=o.fat-o.gasto;
   return o;
+}
+// hodômetro atual do carro: último registro dos lançamentos, mais os km lançados à mão depois dele.
+// base = leitura digitada pelo motorista ({km, em}); vale a partir da sua data e só empurra o número para cima.
+function odometroAtual(dias,base){
+  const ids=Object.keys(dias).sort(),temBase=!!(base&&base.km>0&&base.em);let odo=0,extra=0,usou=!temBase;
+  const aplicar=function(){odo=base.zera?base.km:Math.max(odo+extra,base.km);extra=0;usou=true}; // zera: carro trocado, a leitura nova vale mesmo sendo menor
+  for(const id of ids){
+    if(!usou&&id>base.em)aplicar();
+    const d=dias[id];
+    if(d.odoIni>0&&d.odoFim>=d.odoIni){odo=d.odoFim;extra=0}else if(odo>0)extra+=d.km||0;
+  }
+  if(!usou)aplicar();
+  return odo>0?Math.round(odo+extra):0;
+}
+// manutenção preventiva: quanto falta para cada item, pelo hodômetro
+function manutencoes(cfg,odo){
+  return (cfg.manut||[]).map(function(m,i){
+    const cada=m.cada||0,feito=m.feitoKm||0,prox=feito+cada,troca=odo>0&&odo<feito; // hodômetro menor que o da última vez: carro trocado
+    const falta=odo>0&&!troca?prox-odo:null;
+    const st=troca?'troca':falta==null?'sem':falta<=0?'vencida':falta<=Math.max(300,cada*0.1)?'perto':'ok';
+    return {i:i,nome:String(m.nome||'Item'),cada:cada,feitoKm:feito,prox:prox,falta:falta,st:st,pct:falta!=null&&cada>0?Math.max(0,Math.min(1,(odo-feito)/cada)):0};
+  });
+}
+// reserva do aluguel: a próxima cobrança vence na virada da semana do plano; cada dia trabalhado separa uma parte
+function reservaAluguel(cfg,D,hoje){
+  const sd=cfg.inicioSem||0,ini=weekStart(hoje,sd),venc=ymd(addDays(parseYmd(ini),7));
+  const valor=planoDe(cfg,venc).aluguel,porDia=valor/(cfg.diasSem>0?cfg.diasSem:7);let trab=0;
+  for(let i=0;i<7;i++){const id=ymd(addDays(parseYmd(ini),i));if(D[id]&&D[id].ativo)trab++}
+  return {vence:venc,faltam:diffDias(hoje,venc),venceHoje:hoje===ini,valor:valor,valorAtual:planoDe(cfg,ini).aluguel,porDia:porDia,trabalhados:trab,deveria:Math.min(valor,trab*porDia)};
+}
+// consumo real: km rodados entre um abastecimento e o seguinte ÷ litros postos no seguinte (o que entrou repõe o que foi gasto).
+// Um abastecimento sem os litros anotados interrompe o trecho, para não contar km sem o combustível correspondente.
+function consumoReal(D){
+  const ids=Object.keys(D).sort(),iv=[];let acum=0,ant=null,l=0,v=0,n=0;
+  for(const id of ids){
+    const d=D[id];acum+=d.kmTot;
+    if(d.abastL>0){n++;if(d.abast>0){l+=d.abastL;v+=d.abast}
+      if(ant!=null&&acum>ant)iv.push({km:acum-ant,l:d.abastL});
+      ant=acum;
+    }else if(d.abast>0)ant=null;
+  }
+  const soma=function(a){let k=0,q=0;for(const x of a){k+=x.km;q+=x.l}return {km:k,l:q,kmL:q>0?k/q:0}},t=soma(iv);
+  const r={ok:false,n:n,trechos:iv.length,kmL:0,km:t.km,litros:t.l,precoMedio:l>0?v/l:0,custoKm:0,recente:0,anterior:0,piorou:false};
+  if(!(t.km>=200&&t.l>0))return r;
+  r.ok=true;r.kmL=t.kmL;r.custoKm=r.precoMedio>0?r.precoMedio/r.kmL:0;
+  // tendência: os trechos mais recentes contra os anteriores (a partir de 4 trechos). Só acusa piora com pelo menos 500 km de cada lado,
+  // porque abastecer sem completar o tanque faz um trecho curto parecer muito pior ou muito melhor do que foi
+  if(iv.length>=4){const k=iv.length>=6?3:2,a=soma(iv.slice(0,iv.length-k)),b=soma(iv.slice(iv.length-k));
+    r.anterior=a.kmL;r.recente=b.kmL;r.piorou=a.km>=500&&b.km>=500&&a.kmL>0&&b.kmL>0&&b.kmL<a.kmL*0.88}
+  return r;
+}
+// fechamento do mês: o mês, o mês anterior e os destaques
+function fechamentoMes(cfg,ckm,D,ano,mes,hoje){
+  const a=resultadoMes(cfg,ckm,D,ano,mes,hoje),pa=mes===1?ano-1:ano,pm=mes===1?12:mes-1,b=resultadoMes(cfg,ckm,D,pa,pm,hoje);
+  let melhor=null,pior=null;const sems=[],vistos={},sd=cfg.inicioSem||0;
+  for(const d of a.lista){
+    const w=weekStart(d.id,sd);
+    if(!vistos[w]){vistos[w]=1;const rs=resultadoSemana(cfg,ckm,D,w);sems.push({inicio:w,lucro:rs.lucro,fat:rs.fat,n:rs.n})}
+    if(!d.ativo||d.est)continue; // dia parado ou estimado pela divisão de um período não entra nos destaques
+    const r=resultadoDia(cfg,ckm,d,planoDe(cfg,w));
+    if(!melhor||r.lucro>melhor.lucro)melhor={id:d.id,lucro:r.lucro,fat:r.fat};
+    if(!pior||r.lucro<pior.lucro)pior={id:d.id,lucro:r.lucro,fat:r.fat};
+  }
+  return {atual:a,anterior:b,temAnterior:b.lista.length>0,melhorDia:melhor,piorDia:pior,semanas:sems};
 }
 // sobra por semana em cada plano, rodando K km com o mesmo rendimento por km de trabalho
 function compararPlanos(cfg,ckm,K,rkm){
@@ -525,7 +680,7 @@ function tabelaBolso(m){
   return {kms:[2,3,4,5,6,8,10,12,15,20,25,30].map(function(k){return {k:k,v:up(k*m.porKmOferta)}}),
           mins:[5,10,15,20,25,30,40,50,60].map(function(t){return {t:t,v:up(t*m.porMinOferta)}})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={ratear,diffDias,lotesDe,totaisLote,resultadoOperacao,weekStart,normCfg,consumos,cfgOk,derivar,ultimoOdo,planoDe,custoKm,minimos,resultadoDia,
+if(typeof module!=='undefined'&&module.exports){module.exports={ratear,diffDias,lotesDe,totaisLote,resultadoOperacao,alugInformado,odometroAtual,manutencoes,reservaAluguel,consumoReal,fechamentoMes,weekStart,normCfg,consumos,cfgOk,derivar,ultimoOdo,planoDe,custoKm,minimos,resultadoDia,
   resultadoSemana,orcamentoDia,resultadoMes,compararPlanos,porDiaDaSemana,compararCombustivel,tabelaBolso}}
 </script>
 
@@ -542,6 +697,7 @@ function num(v){ if(typeof v==='number')return isFinite(v)&&v>=0?v:0; v=String(v
   const n=parseFloat(v);return isFinite(n)&&n>=0?n:0 }
 const r2=n=>Math.round(n*100)/100;
 const inp=n=>n?String(r2(n)).replace('.',','):'';
+const inp3=n=>n?String(Math.round(n*1000)/1000).replace('.',','):''; // litros: até três casas
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const hrs=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{maximumFractionDigits:2});
 const hojeStr=()=>ymd(new Date());
@@ -579,7 +735,13 @@ const I={
   copy:'<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
-  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  trend:'<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  up:'<path d="m5 12 7-7 7 7M12 19V5"/>',
+  down:'<path d="M12 5v14M19 12l-7 7-7-7"/>'
 };
 const ic=(n,c)=>`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${I[n]||''}</svg>`;
 
@@ -587,7 +749,9 @@ const S={tab:'dia',cfg:null,dias:{},D:{},loaded:{cfg:false,dias:false},data:hoje
   confirmDel:false,copia:null,msg:'',err:{at:'',msg:''},draft:null,draftCfg:null,pendCfg:null,
   sim:{s_km:'',s_rkm:''},precos:{p_e:'',p_g:''},novo:{n_nome:'',n_aluguel:'',n_kmLimite:'',n_kmExced:''},
   leitura:'',lendo:false,pending:false,accept:'image/*',maxImg:2,maxBytes:0,per:null,addFonte:false,nf:'',
-  hist:false,oper:false,bk:{txt:'',out:'',msg:'',conf:false,n:0,soLocal:0}};
+  hist:false,oper:false,bk:{txt:'',out:'',msg:'',conf:false,n:0,soLocal:0},
+  alugEd:null,alugV:'',alugMais:false,mnt:{nome:'',cada:'',feito:'',odo:''},mntOk:-1,mntDel:-1,odoEd:false,odoConf:null,fech:null,
+  nv:{repo:'',token:'',msg:'',conf:false,des:false}};
 let db=null,sample=null,podeImagem=false,useLocal=false;
 const podeCompartilhar=!!(navigator.share&&!window.claude); // folha de compartilhar do telefone, só fora do Claude
 
@@ -596,14 +760,16 @@ function lsGet(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
 function setDias(m){S.dias=m;S.D=derivar(m)}
-async function saveCfg(c){ if(useLocal){S.cfg=normCfg(c);lsSet('cv_cfg',c);return} await db.doc('config/main').set(c) }
-async function saveDia(id,d){ if(useLocal){const m=Object.assign({},S.dias);m[id]=d;setDias(m);lsSet('cv_dias',m);avisoLocal();return} await db.collection('dias').doc(id).set(d) }
-async function delDia(id){ if(useLocal){const m=Object.assign({},S.dias);delete m[id];setDias(m);lsSet('cv_dias',m);avisoLocal();return} await db.collection('dias').doc(id).delete() }
+async function saveCfg(c){ if(useLocal){S.cfg=normCfg(c);lsSet('cv_cfg',c);nvAgendar();return} await db.doc('config/main').set(c) }
+async function saveDia(id,d){ if(useLocal){const m=Object.assign({},S.dias);m[id]=d;setDias(m);lsSet('cv_dias',m);avisoLocal();nvAgendar();return} await db.collection('dias').doc(id).set(d) }
+async function delDia(id){ if(useLocal){const m=Object.assign({},S.dias);delete m[id];setDias(m);lsSet('cv_dias',m);avisoLocal();nvAgendar();return} await db.collection('dias').doc(id).delete() }
 function note(t){const el=$('#statusNote');if(!t){el.hidden=true;return}el.textContent=t;el.hidden=false}
 // com os dados guardados só neste aparelho, lembra da cópia de segurança quando ela não existe ou está velha
 function avisoLocal(){
-  if(!useLocal)return;const n=Object.keys(S.dias).length,q=Number(lsGet('cv_bk_quando',0))||0,dias=q?Math.floor((Date.now()-q)/864e5):0;
-  if(!n)note('');
+  if(!useLocal)return;const n=Object.keys(S.dias).length,q=Number(lsGet('cv_bk_quando',0))||0,dias=q?Math.floor((Date.now()-q)/864e5):0,nv=podeNuvem?nvCfg():null;
+  if(nv&&nv.conflito)note('A nuvem tem uma cópia de outro aparelho. Abra a aba Plano, em Cópia automática na nuvem, para juntar as duas.');
+  else if(nv&&nv.pend&&nv.erroSt)note('A cópia na nuvem parou de ser enviada. Veja o motivo na aba Plano, em Cópia automática na nuvem.');
+  else if(!n)note('');
   else if(!q)note('Seus lançamentos ficam guardados só neste aparelho. Faça uma cópia de segurança na aba Plano.');
   else if(dias>=7)note('Sua última cópia de segurança foi há '+dias+' dias. Faça outra na aba Plano.');
   else note('');
@@ -612,13 +778,14 @@ function avisoLocal(){
 async function boot(){
   const use=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
   const pr=lsGet('cv_precos',null);if(pr&&typeof pr==='object'){S.precos.p_e=String(pr.p_e||'');S.precos.p_g=String(pr.p_g||'')}
-  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();S.draft=dl}
+  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();if(dl.v.f_litros==null)dl.v.f_litros='';S.draft=dl}
   // leitura de prints: só aparece onde esta tela pode enviar imagens ao Claude
   use('sample').then(async s=>{ if(!s)return; const lim=await s.limits().catch(()=>null);
     if(lim&&lim.images){sample=s;podeImagem=true;S.maxImg=Math.max(1,Math.min(4,lim.images.maxCount||1));S.maxBytes=lim.images.maxInputBytes||0;
       if(Array.isArray(lim.images.mediaTypes)&&lim.images.mediaTypes.length)S.accept=lim.images.mediaTypes.join(',');render()} }).catch(()=>{});
   const diasLocais=()=>{const d=lsGet('cv_dias',null);return d&&typeof d==='object'?d:{}};
   const modoLocal=()=>{useLocal=true;const c=lsGet('cv_cfg',null);S.cfg=c?normCfg(c):null;setDias(diasLocais());S.loaded={cfg:true,dias:true};firstTab();render(true);
+    if(podeNuvem){const nv=nvCfg();if(nv&&!nv.conflito)setTimeout(()=>{if(nv.pend)nvEnviar(false);else nvConferir()},2500)} // envia a cópia que ficou por enviar, ou vê se outro aparelho mandou uma mais nova
     try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}}; // pede ao aparelho para não apagar os dados sozinho
   // se a conta demora a responder e este aparelho já tem lançamentos, mostra-os enquanto espera
   let respondeu=false;
@@ -644,7 +811,8 @@ async function boot(){
     if(j===diasJ&&was===S.loaded.dias)return; diasJ=j;setDias(m);done();render()},falha);
 }
 function firstTab(){ if(!cfgOk(S.cfg))S.tab='plano' }
-function ctx(){const c=S.cfg,ck=custoKm(c,S.D);return {c:c,ck:ck,m:minimos(c,ck.v)}}
+function semAtual(){return weekStart(hojeStr(),(S.cfg&&S.cfg.inicioSem)||0)}
+function ctx(){const c=S.cfg,ck=custoKm(c,S.D);return {c:c,ck:ck,m:minimos(c,ck.v,planoDe(c,semAtual()).aluguel)}} // os mínimos usam o aluguel cobrado nesta semana
 function planoDoDia(id){return planoDe(S.cfg,weekStart(id,S.cfg.inicioSem||0))}
 
 /* ---------- peças de tela ---------- */
@@ -721,10 +889,10 @@ function blocoFontes(){ // adicionar uma fonte de receita (particular, outro apl
 function getDraft(){
   if(S.draft&&S.draft.data===S.data&&S.draft.dirty)return S.draft;
   const d=S.dias[S.data]||null;
-  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_horas:'',f_abast:'',f_corridas:'',g_nome:'',g_valor:''};
+  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_horas:'',f_abast:'',f_litros:'',f_corridas:'',g_nome:'',g_valor:''};
   let gastos=[],kmManual=false,oc=ocVazia();const rec={};
   if(d){v.f_uber=inp(d.uber);
-    if(d.oc&&typeof d.oc==='object'&&d.oc.tipo)oc={aberta:true,tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:inp(d.oc.horas)};v.f_n99=inp(d.n99);v.f_odoIni=inp(d.odoIni);v.f_odoFim=inp(d.odoFim);v.f_km=inp(d.km);v.f_horas=inp(d.horas);v.f_abast=inp(d.abast);v.f_corridas=inp(d.corridas);
+    if(d.oc&&typeof d.oc==='object'&&d.oc.tipo)oc={aberta:true,tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:inp(d.oc.horas)};v.f_n99=inp(d.n99);v.f_odoIni=inp(d.odoIni);v.f_odoFim=inp(d.odoFim);v.f_km=inp(d.km);v.f_horas=inp(d.horas);v.f_abast=inp(d.abast);v.f_litros=inp3(d.abastL);v.f_corridas=inp(d.corridas);
     if(Array.isArray(d.gastos))gastos=d.gastos.map(g=>({nome:String((g&&g.nome)||'Outros'),valor:Number(g&&g.valor)||0})).filter(g=>g.valor>0);
     if(d.alim>0)gastos.push({nome:'Alimentação',valor:d.alim});if(d.outros>0)gastos.push({nome:'Outros',valor:d.outros});
     if(Array.isArray(d.receitas))for(const r of d.receitas){const n=String((r&&r.nome)||'').trim();if(n&&r.valor>0)rec[n]=inp(r.valor)}
@@ -763,10 +931,29 @@ function renderDia(){
   let h='';
   if(d&&ok)h+=heroDia();
   else if(!d&&ok&&S.data===hojeStr())h+=heroMeta();
-  h+=barraData();
+  h+=cardLembretes()+barraData();
   if(d&&ok)h+=relatorioDia();
   else if(d)h+=semPlano();
   return h+formDia(d);
+}
+/* lembretes de hoje: reserva para o próximo aluguel e manutenção que está chegando */
+function lemb(icon,tone,titulo,texto,ir){
+  const corpo=`<span class="badge ${tone}">${ic(icon)}</span><span class="rem-t"><b>${esc(titulo)}</b><span class="hint big">${esc(texto)}</span></span>`;
+  return ir?`<button class="rem" data-ir="${ir}">${corpo}<span class="muted">${ic('right')}</span></button>`:`<div class="rem">${corpo}</div>`;
+}
+function cardLembretes(){
+  const c=S.cfg,hoje=hojeStr();if(S.data!==hoje||!cfgOk(c))return '';
+  const r=reservaAluguel(c,S.D,hoje),quando=DOW[parseYmd(r.vence).getDay()]+', '+dm(r.vence);
+  const guarda='Separe '+brl(r.porDia)+' por dia trabalhado'+(r.trabalhados>0?': com '+r.trabalhados+(r.trabalhados>1?' dias trabalhados':' dia trabalhado')+' nesta semana, a reserva já deveria estar em '+brl(r.deveria)+'.':'.');
+  let h;
+  if(r.venceHoje)h=lemb('cash','a','Hoje vence o aluguel desta semana: '+brl(r.valorAtual),'O próximo, de '+brl(r.valor)+', vence '+quando+'. '+guarda);
+  else if(r.faltam<=1)h=lemb('cash','a','Amanhã vence o aluguel: '+brl(r.valor),guarda);
+  else h=lemb('cash','b','Aluguel de '+brl(r.valor)+' vence '+quando,'Faltam '+r.faltam+' dias. '+guarda);
+  for(const m of manutencoes(c,odoAgora())){
+    if(m.st==='vencida')h+=lemb('wrench','r',m.nome+(m.falta<0?': passou '+n1(-m.falta)+' km do ponto':': chegou a hora'),'Combinado a cada '+n1(m.cada)+' km. Toque para ver a manutenção do carro.','rua');
+    else if(m.st==='perto')h+=lemb('wrench','a',m.nome+': faltam '+n1(m.falta)+' km','Toque para ver a manutenção do carro.','rua');
+  }
+  return `<section class="card rems">${h}</section>`;
 }
 function barraData(){
   const hoje=hojeStr(),eHoje=S.data===hoje;
@@ -846,6 +1033,7 @@ function relatorioDia(){
     <div class="row"><span class="k">R$ por km no turno (mín. ${esc(brl(m.porKm))})</span><span class="v ${okKm?'pos':'neg'}">${esc(brl(r.rkm))}</span></div>
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(m.porHora))})</span><span class="v ${okH?'pos':'neg'}">${esc(brl(r.rh))}</span></div>
     ${r.corridas?`<div class="row"><span class="k">Média por corrida (${esc(n1(r.corridas))})</span><span class="v">${esc(brl(r.fat/r.corridas))}</span></div>`:''}
+    ${d.abast>0||d.abastL>0?`<div class="row"><span class="k">Abastecido${d.abastL>0?' ('+esc(n1(d.abastL,1))+' L'+(d.abast>0?' a '+esc(brl(d.abast/d.abastL)):'')+')':''}</span><span class="v">${d.abast>0?esc(brl(d.abast)):esc(n1(d.abastL,1))+' L'}</span></div>`:''}
   </div>
   <div class="hint">Combustível calculado por km: ${ck.real?'média real dos seus abastecimentos':'estimativa do plano, até juntar 3.000 km de histórico'}.</div>
   <button id="b_copiar">${ic('copy')}<span>Copiar relatório</span></button>
@@ -880,7 +1068,8 @@ function formDia(d){
     <button class="linkbtn" id="b_kmManual">${dr.kmManual?'Usar o hodômetro':'Não anotei o hodômetro'}</button>
     <div class="grid2">${fld('f_horas','Horas online',v.f_horas,{unit:'h'})}${fld('f_corridas','Corridas',v.f_corridas,{mode:'numeric',hint:'Opcional'})}</div>`;
   // Combustível
-  const comb=`<div class="grid2">${money('f_abast','Abastecimento',v.f_abast,{hint:'Só se abasteceu hoje'})}</div>`;
+  const comb=`<div class="grid2">${money('f_abast','Abastecimento',v.f_abast,{hint:'Só se abasteceu hoje'})}${fld('f_litros','Litros',v.f_litros,{unit:'L',hint:'Para medir o consumo'})}</div>
+    <div class="hint big" id="litLine" role="status"></div>`;
   // Despesas
   let desp='';
   if(dr.gastos.length){const tot=dr.gastos.reduce((a,g)=>a+g.valor,0);
@@ -912,6 +1101,11 @@ function updOdo(){
     else if(u>0&&(a<u||a-u>1500))t+=' O início não bate com o último registro ('+n1(u)+' km): tratado como troca de carro.'}
   else if(u>0&&a===u)t='Início preenchido com o último registro. Corrija se rodou fora do turno.';
   el.textContent=t;
+}
+
+function updLit(){ // preço do litro, para conferir o que foi digitado
+  const el=$('#litLine');if(!el)return;const dr=getDraft(),a=num(dr.v.f_abast),l=num(dr.v.f_litros);
+  el.textContent=a>0&&l>0?'Preço do litro: '+brl(a/l)+'.':'';
 }
 
 /* lançamento de um período: totais divididos por igual entre os dias trabalhados */
@@ -1024,6 +1218,26 @@ function aplicarLeitura(items){
 }
 
 /* ---------- aba Semana ---------- */
+/* aluguel cobrado em uma semana: vale no lugar do valor do plano quando a locadora cobra diferente */
+function editorAluguel(ini){
+  if(S.alugEd!==ini)return '';
+  const p=planoDe(S.cfg,ini),fim=ymd(addDays(parseYmd(ini),6));
+  return `<div class="edbox">${money('a_valor','Aluguel cobrado de '+dm(ini)+' a '+dm(fim),S.alugV,{hint:'Valor do plano: '+brl(p.aluguelPlano)+'. Se não houve cobrança, digite 0.'})}
+    ${errBox('alug')}<div class="stack"><button class="primary" id="b_alugSalvar">${ic('check')}Salvar o valor</button>
+    ${p.ajustado?'<button id="b_alugPlano">Voltar ao valor do plano</button>':''}<button class="linkbtn" id="b_alugCancel">Cancelar</button></div></div>`;
+}
+function linkAluguel(ini){ // na aba Semana: abre o editor do aluguel da semana mostrada
+  if(S.alugEd===ini)return editorAluguel(ini);
+  return `<button class="linkbtn" data-alug="${esc(ini)}">${ic('cash')}${planoDe(S.cfg,ini).ajustado?'Corrigir o aluguel cobrado nesta semana':'A locadora cobrou outro valor nesta semana?'}</button>`;
+}
+async function gravarAluguel(ini,valor){ // valor null: a semana volta a usar o valor do plano
+  const base=normCfg(S.cfg),mapa=Object.assign({},base.alugSem),fim=ymd(addDays(parseYmd(ini),6));
+  for(const k in mapa){if(k>=ini&&k<=fim)delete mapa[k]}
+  if(valor!=null)mapa[ini]=valor;
+  await saveCfg(Object.assign({},base,{alugSem:mapa}));
+  S.alugEd=null;clearErr();render(true);
+}
+function primeiraSemana(){let prim=null;for(const id in S.dias){if(!prim||id<prim)prim=id}return prim?weekStart(prim,S.cfg.inicioSem||0):null}
 function gaugeSvg(usado,limite,exc){
   const L=Math.PI*92,escala=Math.max(limite*1.15,usado*1.05,1),fu=Math.min(usado,limite)/escala,fl=limite/escala,fe=exc/escala;
   const th=Math.PI*(1-fl),x1=110+80*Math.cos(th),y1=112-80*Math.sin(th),x2=110+104*Math.cos(th),y2=112-104*Math.sin(th),arc='M18 112A92 92 0 0 1 202 112';
@@ -1046,7 +1260,12 @@ function renderSemana(){
   const x=ctx(),ck=x.ck,m=x.m,ref=S.semRef||hojeStr(),ini=weekStart(ref,c.inicioSem||0),w=resultadoSemana(c,ck.v,S.D,ini),p=w.plano;
   const fim=ymd(addDays(parseYmd(ini),6)),atual=ini===weekStart(hojeStr(),c.inicioSem||0);
   const nav=navRow('b_wprev','b_wnext',dm(ini)+' a '+dm(fim),atual);
-  if(!w.lista.length&&!atual)return nav+`<section class="card">${vazio('Nenhum dia lançado nesta semana','Sem lançamentos não há resultado para mostrar.','cal')}</section>`;
+  if(!w.lista.length&&!atual){
+    // semana sem lançamentos dentro da operação: o aluguel dela conta no saldo e pode ser corrigido aqui
+    const ps=primeiraSemana(),conta=ps&&ini>=ps;
+    return nav+`<section class="card">${vazio('Nenhum dia lançado nesta semana',conta?'Sem lançamentos, só o aluguel da semana entra no saldo da operação.':'Sem lançamentos não há resultado para mostrar.','cal')}
+      ${conta?`<div class="rows"><div class="row"><span class="k">Aluguel da semana${p.ajustado?' <span class="tag nt">valor informado</span>':''}</span><span class="v neg">− ${esc(brl(p.aluguel))}</span></div></div>${linkAluguel(ini)}`:''}</section>`;
+  }
   const pMeta=m.metaSem>0?Math.max(0,Math.min(100,w.lucro/m.metaSem*100)):0;
   const hcls=w.falta<=0?'good':atual?'':(w.lucro>=0?'warn':'bad');
   let alvo;
@@ -1061,7 +1280,7 @@ function renderSemana(){
   <div><div class="row"><span class="k">Meta da semana (${esc(brl(m.metaSem))})</span><span class="v ${w.lucro>=0?'pos':'neg'}">${esc(n1(pMeta))}%</span></div><div class="prog"><i style="width:${pMeta}%"></i></div></div>
   <div class="rows">
     <div class="row"><span class="k">Faturamento</span><span class="v">${esc(brl(w.fat))}</span></div>
-    <div class="row"><span class="k">Aluguel da semana</span><span class="v neg">− ${esc(brl(p.aluguel))}</span></div>
+    <div class="row"><span class="k">Aluguel da semana${p.ajustado?' <span class="tag nt">valor informado</span>':''}</span><span class="v neg">− ${esc(brl(p.aluguel))}</span></div>
     <div class="row"><span class="k">Combustível no turno (${esc(brl(ck.v))}/km)</span><span class="v neg">− ${esc(brl(w.comb))}</span></div>
     ${w.kmPess>0?`<div class="row"><span class="k">Combustível fora do turno (${esc(n1(w.kmPess))} km)</span><span class="v neg">− ${esc(brl(w.combFora))}</span></div>`:''}
     <div class="row"><span class="k">Despesas do dia a dia</span><span class="v neg">− ${esc(brl(w.desp))}</span></div>
@@ -1070,7 +1289,7 @@ function renderSemana(){
     <div class="row"><span class="k">R$ por km no turno (mín. ${esc(brl(m.porKm))})</span><span class="v ${w.rkm>=m.porKm?'pos':'neg'}">${esc(brl(w.rkm))}</span></div>
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(m.porHora))})</span><span class="v ${w.rh>=m.porHora?'pos':'neg'}">${esc(brl(w.rh))}</span></div>
     <div class="row"><span class="k">Horas online</span><span class="v">${esc(hrs(w.horas))} h</span></div>
-  </div>`);
+  </div>${linkAluguel(ini)}`);
   const rec=gruposReceita(w.lista);
   return nav+hero+contas+cardOcorrencias(w.lista,'Ocorrências da semana')+(rec.length>1?cardGrupos(rec,'cash','g','Receitas por fonte'):'')+cardGrupos(gruposGastos(w.lista),'receipt','r','Despesas por tipo')
     +sec('cal','b','Dias lançados',listaDias(w.lista));
@@ -1085,6 +1304,126 @@ function cardDiasSemana(){
   return sec('bars','b','Melhor dia da semana',`${verdict('good',esc(cap(DOW[best.dow]))+' rende mais: '+esc(brl(best.rh))+' por hora.',esc(cap(DOW[worst.dow]))+' rende menos ('+esc(brl(worst.rh))+') e é '+(worst.dow===0||worst.dow===6?'o melhor candidato':'a melhor candidata')+' a folga.')}
   <div>${ordem.map(d=>`<div class="wk${d.n<2?' few':''}"><span>${esc(DOW[d.dow])}</span><div class="bar"><i style="width:${d.horas>0?Math.min(100,Math.round(d.rh/max*100)):0}%"></i></div><span class="num">${d.n?(d.horas>0?esc(brl(d.rh))+'/h':'sem horas'):'sem dados'}</span></div>`).join('')}</div>
   <div class="hint">Faturamento por hora online em todos os dias lançados. Dias da semana com menos de dois lançamentos aparecem apagados e não entram na comparação. Dias estimados pela divisão de um período também ficam de fora.</div>`);
+}
+/* fechamento do mês: comparação com o mês anterior, destaques e um texto para guardar ou enviar */
+function mesAnterior(ref){return ref.m===1?{a:ref.a-1,m:12}:{a:ref.a,m:ref.m-1}}
+function medias(r){return {dia:r.n>0?r.fat/r.n:0,rh:r.rh,rkm:r.rkm,corr:r.corridos>0?r.lucro/r.corridos:0}}
+function delta(a,b){ // variação contra o mês anterior, com seta: não depende só da cor
+  const d=a-b;if(!(Math.abs(d)>=0.005))return '<span class="dl">igual</span>';
+  return `<span class="dl ${d>0?'pos':'neg'}">${ic(d>0?'up':'down')}${esc(brl(Math.abs(d)))}</span>`;
+}
+function cardFechamento(ref,mesAtual){
+  const x=ctx(),c=x.c,f=fechamentoMes(c,x.ck.v,S.D,ref.a,ref.m,hojeStr()),a=f.atual,b=f.anterior;
+  if(!a.lista.length)return '';
+  const nomeAnt=MESES[mesAnterior(ref).m-1],ma=medias(a),mb=medias(b);
+  let h='';
+  if(!mesAtual&&c.metaMensal>0)h+=a.lucro>=c.metaMensal?verdict('good','Mês fechado acima da meta.','Sobraram '+esc(brl(a.lucro-c.metaMensal))+' além dos '+esc(brl(c.metaMensal))+'.')
+    :a.lucro>=0?verdict('warn','Mês fechado abaixo da meta.','Faltaram '+esc(brl(c.metaMensal-a.lucro))+' para os '+esc(brl(c.metaMensal))+'.')
+    :verdict('bad','Mês fechado no prejuízo.','Terminou '+esc(brl(-a.lucro))+' no negativo.');
+  if(f.temAnterior){
+    const linhas=[['Faturamento por dia trabalhado',ma.dia,mb.dia],['R$ por hora online',ma.rh,mb.rh],['R$ por km no turno',ma.rkm,mb.rkm],['Sobra por dia corrido',ma.corr,mb.corr]];
+    h+=`<h3>Comparado com ${esc(nomeAnt)}</h3><div>${linhas.map(l=>`<div class="cmp"><span class="k">${l[0]}</span><span class="v">${esc(brl(l[1]))}</span><span class="hint">em ${esc(nomeAnt)}: ${esc(brl(l[2]))}</span>${delta(l[1],l[2])}</div>`).join('')}</div>
+      <div class="hint">A comparação usa médias, que valem mesmo com o mês pela metade.</div>`;
+  }else h+=`<div class="hint big">A comparação com o mês anterior aparece quando houver lançamentos em dois meses seguidos.</div>`;
+  const sem=f.semanas.filter(s=>s.n>0),ms=sem.length>1?sem.reduce((p,q)=>q.lucro>p.lucro?q:p):null,md=f.melhorDia,pd=f.piorDia;
+  const linhaDia=(rot,d)=>`<button data-dia="${esc(d.id)}"><span class="d"><b>${rot}</b><span class="hint">${esc(dataBonita(d.id))} · faturou ${esc(brl(d.fat))}</span></span><span class="n ${d.lucro>=0?'pos':'neg'}">${esc(brl(d.lucro))}</span><span class="n muted">${ic('right')}</span></button>`;
+  let dest='';
+  if(md)dest+=linhaDia('Melhor dia',md);
+  if(md&&pd&&pd.id!==md.id)dest+=linhaDia('Dia mais fraco',pd);
+  if(ms)dest+=`<button data-sem="${esc(ms.inicio)}"><span class="d"><b>Melhor semana</b><span class="hint">${esc(dm(ms.inicio))} a ${esc(dm(ymd(addDays(parseYmd(ms.inicio),6))))} · faturou ${esc(brl(ms.fat))}</span></span><span class="n ${ms.lucro>=0?'pos':'neg'}">${esc(brl(ms.lucro))}</span><span class="n muted">${ic('right')}</span></button>`;
+  if(dest)h+=`<h3>Destaques</h3><div class="daylist hist">${dest}</div>`;
+  h+=`<button id="b_fechCopiar">${ic('copy')}<span>${podeCompartilhar?'Enviar o fechamento':'Copiar o fechamento'}</span></button>
+    ${S.fech?`<textarea id="t_fech" readonly aria-label="Fechamento em texto">${esc(S.fech)}</textarea>`:''}`;
+  return sec('flag','g',mesAtual?'Fechamento parcial':'Fechamento do mês',h);
+}
+function textoFechamento(ref){
+  const x=ctx(),c=x.c,hoje=hojeStr(),f=fechamentoMes(c,x.ck.v,S.D,ref.a,ref.m,hoje),a=f.atual,b=f.anterior,now=new Date();
+  const atual=ref.a===now.getFullYear()&&ref.m===now.getMonth()+1,rec=gruposReceita(a.lista),g=gruposGastos(a.lista),nomeAnt=MESES[mesAnterior(ref).m-1],ma=medias(a),mb=medias(b);
+  const sinal=(p,q)=>(p-q>=0?'+ ':'− ')+brl(Math.abs(p-q));
+  const L=[(atual?'Fechamento parcial de ':'Fechamento de ')+MESES[ref.m-1]+' de '+ref.a+(atual?' (até '+dm(hoje)+')':''),
+    'Faturamento: '+brl(a.fat)+(rec.length?' ('+rec.map(e=>e.nome+' '+brl(e.v)).join(' | ')+')':''),
+    'Dias trabalhados: '+a.n+' | Horas online: '+hrs(a.horas)+' | Km: '+n1(a.kmTot),
+    'Aluguel: '+brl(a.alug)+' | Combustível: '+brl(a.comb+a.combFora)+(a.custoExc>0?' | Km excedente: '+brl(a.custoExc):''),
+    'Despesas: '+(g.length?g.map(e=>e.nome+' '+brl(e.v)).join(', '):'nenhuma'),
+    'Sobrou no mês: '+brl(a.lucro)+(c.metaMensal>0?' ('+n1(a.lucro/c.metaMensal*100)+'% da meta de '+brl(c.metaMensal)+')':''),
+    'R$/km: '+brl(a.rkm)+' | R$/hora: '+brl(a.rh)];
+  if(a.ocorrencias.length){
+    L.push('Ocorrências: '+a.ocorrencias.length+(a.perda>0?' (cerca de '+brl(a.perda)+' a menos de faturamento)':''));
+    for(const o of a.ocorrencias)L.push('- '+dm(o.id)+' '+ocTexto(o)+(o.nota?': '+o.nota:''));
+  }
+  if(f.temAnterior)L.push('Contra '+nomeAnt+': faturamento por dia '+sinal(ma.dia,mb.dia)+' | R$/hora '+sinal(ma.rh,mb.rh)+' | R$/km '+sinal(ma.rkm,mb.rkm));
+  if(f.melhorDia)L.push('Melhor dia: '+dataBonita(f.melhorDia.id)+' ('+brl(f.melhorDia.lucro)+')'+(f.piorDia&&f.piorDia.id!==f.melhorDia.id?' | Mais fraco: '+dataBonita(f.piorDia.id)+' ('+brl(f.piorDia.lucro)+')':''));
+  L.push('Saldo da operação hoje: '+brl(resultadoOperacao(c,x.ck.v,S.D,hoje).saldo));
+  return L.join('\n');
+}
+
+/* gráficos de evolução por semana: uma série por gráfico, cada um com o seu eixo */
+const CH={}; // dados dos gráficos que estão na tela, para a leitura ao tocar
+function eixo(min,max,alvo){ // degraus redondos
+  const bruto=(max-min)/alvo,pot=Math.pow(10,Math.floor(Math.log10(bruto))),f=bruto/pot,passo=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*pot;
+  const a=Math.floor(min/passo+1e-9)*passo,b=Math.ceil(max/passo-1e-9)*passo,t=[];
+  for(let i=0;a+i*passo<=b+passo/2;i++)t.push(a+i*passo);
+  return {min:a,max:b,ticks:t,passo:passo};
+}
+function rotEixo(v,e){ // rótulo curto: 1.500, 12 mil, 1,5
+  if(Math.max(Math.abs(e.min),Math.abs(e.max))>=10000)return n1(v/1000,e.passo%1000?1:0)+' mil';
+  return n1(v,e.passo>=1?0:(Math.abs(e.passo*10-Math.round(e.passo*10))<1e-9?1:2));
+}
+function grafico(id,titulo,tipo,pts,o){
+  o=o||{};const n=pts.length,W=320,H=tipo==='bar'?156:168,L=46,R=12,T=20,B=24,pw=W-L-R,ph=H-T-B,slot=pw/n,com=[];
+  for(let i=0;i<n;i++)if(pts[i].v!=null)com.push(i);
+  if(!com.length)return '';
+  let mn=Infinity,mx=-Infinity;for(const i of com){mn=Math.min(mn,pts[i].v);mx=Math.max(mx,pts[i].v)}
+  if(tipo==='bar'||o.zero){mn=Math.min(mn,0);mx=Math.max(mx,0)}
+  if(o.ref!=null){mn=Math.min(mn,o.ref);mx=Math.max(mx,o.ref)}
+  if(!(mx>mn)){const d=Math.abs(mn)*0.1||1;mn-=d;mx+=d}
+  const e=eixo(mn,mx,4),fmt=o.fmt||brl,X=i=>L+slot*(i+.5),Y=v=>T+ph*(1-(v-e.min)/(e.max-e.min)),f1=v=>v.toFixed(1),ult=com[com.length-1];
+  let g='';
+  for(const t of e.ticks)g+=`<line class="${e.min<0&&Math.abs(t)<1e-9?'zero':'grid'}" x1="${L}" x2="${W-R}" y1="${f1(Y(t))}" y2="${f1(Y(t))}"/><text class="tk" x="${L-6}" y="${f1(Y(t)+4)}" text-anchor="end">${esc(rotEixo(t,e))}</text>`;
+  for(const i of (n>=6?[0,Math.floor((n-1)/2),n-1]:n>1?[0,n-1]:[0]))g+=`<text class="tk" x="${f1(X(i))}" y="${H-6}" text-anchor="middle">${esc(pts[i].k)}</text>`;
+  if(tipo==='bar'){
+    const bw=Math.min(24,Math.max(3,slot-2)),y0=Y(0);let iMax=com[0];
+    for(const i of com){const v=pts[i].v;if(v>pts[iMax].v)iMax=i;if(!(v>0))continue;
+      const x0=X(i)-bw/2,x1=x0+bw,yt=Y(v),r=Math.min(4,bw/2,y0-yt);
+      g+=`<path class="bar" data-i="${i}" d="M${f1(x0)} ${f1(y0)}V${f1(yt+r)}Q${f1(x0)} ${f1(yt)} ${f1(x0+r)} ${f1(yt)}H${f1(x1-r)}Q${f1(x1)} ${f1(yt)} ${f1(x1)} ${f1(yt+r)}V${f1(y0)}Z"/>`}
+    if(pts[iMax].v>0){const xm=X(iMax),anc=xm<L+34?'start':xm>W-R-34?'end':'middle'; // só a maior barra leva o valor escrito
+      g+=`<text class="vl" x="${f1(anc==='start'?xm-bw/2:anc==='end'?xm+bw/2:xm)}" y="${f1(Y(pts[iMax].v)-6)}" text-anchor="${anc}">${esc(fmt(pts[iMax].v))}</text>`}
+  }else{
+    let d='',aberto=false;
+    for(let i=0;i<n;i++){const v=pts[i].v;if(v==null){aberto=false;continue}d+=(aberto?'L':'M')+f1(X(i))+' '+f1(Y(v));aberto=true}
+    if(o.area){const yb=f1(Y(Math.max(e.min,Math.min(e.max,0))));g+=`<path class="ar" d="${d}L${f1(X(ult))} ${yb}L${f1(X(com[0]))} ${yb}Z"/>`}
+    if(o.ref!=null)g+=`<line class="ref" x1="${L}" x2="${W-R}" y1="${f1(Y(o.ref))}" y2="${f1(Y(o.ref))}"/>`; // o nome da linha vai na legenda abaixo do gráfico, para não cruzar com a série
+    g+=`<line class="cx" id="${id}_cx" x1="0" x2="0" y1="${T}" y2="${H-B}" visibility="hidden"/><path class="ln" d="${d}"/>`;
+    for(const i of com){if(i!==ult&&(i===0||pts[i-1].v==null)&&(i===n-1||pts[i+1].v==null))g+=`<circle class="pt" cx="${f1(X(i))}" cy="${f1(Y(pts[i].v))}" r="2.5"/>`} // ponto isolado entre semanas sem dado
+    const xu=X(ult),yu=Y(pts[ult].v),ya=com.length>1?Y(pts[com[com.length-2]].v):yu,ly=Math.max(T-6,Math.min(H-B-4,ya<yu-1?yu+18:yu-10));
+    g+=`<circle class="dot" cx="${f1(xu)}" cy="${f1(yu)}" r="4.5"/><text class="vl" x="${f1(Math.min(W-2,xu+26))}" y="${f1(ly)}" text-anchor="end">${esc(fmt(pts[ult].v))}</text>
+      <circle class="mk" id="${id}_mk" r="4.5" visibility="hidden"/>`;
+  }
+  for(let i=0;i<n;i++)g+=`<rect class="hit" data-ch="${id}" data-i="${i}" x="${f1(L+slot*i)}" y="${T-8}" width="${f1(slot)}" height="${ph+8+B}"/>`;
+  CH[id]={tipo:tipo,pts:pts,fmt:fmt,X:pts.map((p,i)=>f1(X(i))),Y:pts.map(p=>p.v==null?null:f1(Y(p.v))),sel:ult};
+  const p=pts[ult];
+  return `<div><div class="ch-h"><h3>${esc(titulo)}</h3><div class="ch-read" id="${id}_rd"><b>${esc(fmt(p.v))}</b><span>${esc(p.t)}</span></div></div>
+    <svg class="chart" id="${id}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(titulo+' por semana, de '+pts[0].k+' a '+pts[n-1].k+'. Último valor: '+fmt(p.v)+'. Use as setas do teclado para ver cada semana.')}">${g}</svg>
+    ${o.ref!=null&&o.refRot?`<div class="ch-cap"><svg class="chart" viewBox="0 0 22 8" aria-hidden="true"><line class="ref" x1="0" x2="22" y1="4" y2="4"/></svg><span>${esc(o.refRot)}</span></div>`:''}</div>`;
+}
+function chSel(id,i){ // mostra a semana tocada: valor em destaque, período ao lado
+  const g=CH[id],sv=document.getElementById(id),rd=document.getElementById(id+'_rd');if(!g||!g.pts[i]||!sv)return;
+  const p=g.pts[i];g.sel=i;
+  if(rd){rd.firstElementChild.textContent=p.v==null?'sem dado':g.fmt(p.v);rd.lastElementChild.textContent=p.t}
+  if(g.tipo==='bar'){sv.classList.add('sel');sv.querySelectorAll('.bar').forEach(b=>b.classList.toggle('on',Number(b.dataset.i)===i));return}
+  const cx=document.getElementById(id+'_cx'),mk=document.getElementById(id+'_mk');
+  if(cx){cx.setAttribute('x1',g.X[i]);cx.setAttribute('x2',g.X[i]);cx.setAttribute('visibility','visible')}
+  if(mk){if(p.v==null)mk.setAttribute('visibility','hidden');else{mk.setAttribute('cx',g.X[i]);mk.setAttribute('cy',g.Y[i]);mk.setAttribute('visibility','visible')}}
+}
+function cardEvolucao(op,m){
+  const todas=op.semanas;
+  if(todas.length<2)return sec('trend','b','Evolução por semana',vazio('Ainda é cedo para ver a evolução','Os gráficos aparecem a partir da segunda semana de lançamentos.','trend'));
+  const sem=todas.slice(-12),pts=f=>sem.map(s=>({k:dm(s.inicio),t:dm(s.inicio)+' a '+dm(ymd(addDays(parseYmd(s.inicio),6))),v:f(s)}));
+  return sec('trend','b','Evolução por semana',`<div class="hint big">${todas.length>12?'Últimas 12 semanas. ':''}Toque ou arraste sobre um gráfico para ver o valor de cada semana. A última é a semana em andamento.</div>
+    <div class="charts">${grafico('ch_saldo','Saldo da operação','line',pts(s=>s.acum),{zero:true,area:true})}
+    ${grafico('ch_fat','Faturamento','bar',pts(s=>s.fat))}
+    ${grafico('ch_rkm','R$ por km no turno','line',pts(s=>s.kmTurno>0?s.rkm:null),{ref:m.porKm,refRot:'Linha tracejada: o seu mínimo hoje, '+brl(m.porKm)+' por km.'})}</div>
+    <div class="hint">Os mesmos números estão na lista “Semana a semana”, logo abaixo.</div>`);
 }
 function segMes(){return `<section class="card"><div class="seg" role="group" aria-label="O que mostrar"><button data-oper="0" aria-pressed="${S.oper?'false':'true'}">Mês</button><button data-oper="1" aria-pressed="${S.oper?'true':'false'}">Operação inteira</button></div></section>`}
 /* operação inteira: quanto entrou, quanto saiu e o saldo desde o primeiro lançamento */
@@ -1108,8 +1447,8 @@ function renderOperacao(){
     ${op.invest>0?`<div class="row"><span class="k">Caução ou gasto inicial</span><span class="v neg">− ${esc(brl(op.invest))}</span></div>`:''}
     <div class="row total"><span class="k">Total gasto</span><span class="v">${esc(brl(op.gasto))}</span></div></div>
     <div class="hint">O aluguel entra inteiro no começo de cada semana do plano, como você paga. Por isso o saldo cai na virada da semana e sobe conforme você fatura. O combustível entra pelos km rodados.</div>`);
-  const semanas=sec('cal','b','Semana a semana',`<div class="daylist hist">${op.semanas.slice().reverse().map(s=>`<button data-sem="${esc(s.inicio)}"><span class="d"><b>${esc(dm(s.inicio))} a ${esc(dm(ymd(addDays(parseYmd(s.inicio),6))))}</b><span class="hint">${s.n} ${s.n===1?'dia lançado':'dias lançados'} · ${esc(brl(s.fat))} · ${esc(n1(s.km))} km</span></span><span class="n ${s.lucro>=0?'pos':'neg'}">${esc(brl(s.lucro))}</span><span class="n muted">${ic('right')}</span></button>`).join('')}</div>`);
-  return hero+entrou+saiu+semanas;
+  const semanas=sec('cal','b','Semana a semana',`<div class="daylist hist">${op.semanas.slice().reverse().map(s=>`<button data-sem="${esc(s.inicio)}"><span class="d"><b>${esc(dm(s.inicio))} a ${esc(dm(ymd(addDays(parseYmd(s.inicio),6))))}</b><span class="hint">${s.n} ${s.n===1?'dia lançado':'dias lançados'} · ${esc(brl(s.fat))} · ${esc(n1(s.km))} km${s.kmTurno>0?' · '+esc(brl(s.rkm))+'/km':''} · saldo ${esc(brl(s.acum))}</span></span><span class="n ${s.lucro>=0?'pos':'neg'}">${esc(brl(s.lucro))}</span><span class="n muted">${ic('right')}</span></button>`).join('')}</div>`);
+  return hero+cardEvolucao(op,m)+entrou+saiu+semanas;
 }
 function renderMes(){
   const c=S.cfg;if(!cfgOk(c))return semPlano();
@@ -1125,7 +1464,7 @@ function renderMes(){
   const parc=r.ocorrencias.filter(o=>!o.parado).length;
   const resumoOc=r.ocorrencias.length?`<div class="hint big">${r.parados>0?'<strong>'+r.parados+(r.parados>1?' dias parados':' dia parado')+'</strong>':''}${r.parados>0&&parc>0?' e ':''}${parc>0?'<strong>'+parc+(parc>1?' dias':' dia')+'</strong> com rendimento menor':''} neste mês.${r.perda>0?' Pelo ritmo dos seus dias trabalhados, isso representa cerca de <strong>'+esc(brl(r.perda))+'</strong> a menos de faturamento.':''}</div>`:'';
   return segMes()+navRow('b_mprev','b_mnext',nome,mesAtual)+
-  `<section class="hero ${hcls}"><span class="hl">Salário até agora</span><span class="hv">${esc(brl(r.lucro))}</span>
+  `<section class="hero ${hcls}"><span class="hl">${mesAtual?'Salário até agora':'Salário do mês'}</span><span class="hv">${esc(brl(r.lucro))}</span>
     <div class="hprog"><i style="width:${p}%"></i></div>
     <span class="hs">${c.metaMensal>0?'<strong>'+esc(n1(pct))+'%</strong> da meta de '+esc(brl(c.metaMensal))+'.':'Defina a meta de salário na aba Plano.'}${emCurso?' Nesse ritmo o mês fecha em <strong>'+esc(brl(r.proj))+'</strong>'+(r.proj>=c.metaMensal?', acima da meta.':': faltariam '+esc(brl(c.metaMensal-r.proj))+'.'):''}</span>
     ${r.parados>0?`<span class="hs">Houve <strong>${r.parados} ${r.parados>1?'dias parados':'dia parado'}</strong> por ocorrências neste mês.</span>`:''}</section>`+
@@ -1140,13 +1479,53 @@ function renderMes(){
     <div class="row"><span class="k">R$ por km no turno (mín. ${esc(brl(mi.porKm))})</span><span class="v ${r.rkm>=mi.porKm?'pos':'neg'}">${esc(brl(r.rkm))}</span></div>
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(mi.porHora))})</span><span class="v ${r.rh>=mi.porHora?'pos':'neg'}">${esc(brl(r.rh))}</span></div>
     <div class="row"><span class="k">Abastecido no mês</span><span class="v">${esc(brl(r.abast))}</span></div>
-  </div>`)+
+  </div>`)+cardFechamento(ref,mesAtual)+
   cardOcorrencias(r.lista,'Ocorrências do mês',resumoOc)+
   (rec.length>1?cardGrupos(rec,'cash','g','Receitas por fonte'):'')+cardGrupos(gruposGastos(r.lista),'receipt','r','Despesas por tipo')+cardDiasSemana()+
   sec('cal','b','Dias do mês',listaDias(r.lista.slice().reverse()));
 }
 
 /* ---------- aba Rua ---------- */
+/* manutenção preventiva pelo hodômetro */
+const SUG_MANUT=[['Revisão',10000],['Troca de óleo',10000],['Rodízio de pneus',10000],['Alinhamento',10000],['Filtro de ar',15000],['Freios',20000]];
+function odoAgora(){return odometroAtual(S.dias,S.cfg?S.cfg.odo:null)}
+function cardManutencao(){
+  const c=S.cfg,odo=odoAgora(),itens=manutencoes(c,odo),f=S.mnt,sug=SUG_MANUT.filter(s=>!temNome(itens.map(m=>m.nome),s[0]));
+  let h=`<div class="hint big">Para não perder a revisão combinada com a locadora nem a troca de óleo. O app acompanha pelo hodômetro dos seus lançamentos e avisa na aba Dia quando estiver chegando.</div>`;
+  if(S.odoEd||!(odo>0))h+=`<div class="edbox">${fld('m_odo','Hodômetro do carro agora',f.odo,{mode:'numeric',unit:'km',hint:odo>0?'':'O app ainda não tem nenhuma leitura do hodômetro.'})}
+    ${errBox('odo')}<div class="stack"><button id="b_odoSalvar">${ic('check')}${S.odoConf!=null?'Toque de novo para confirmar':'Salvar hodômetro'}</button>${odo>0?'<button class="linkbtn" id="b_odoCancel">Cancelar</button>':''}</div></div>`;
+  else h+=`<div><div class="sumline"><span>Hodômetro pelo app</span><b>${esc(n1(odo))} km</b></div><button class="linkbtn" id="b_odoEd">Corrigir o hodômetro</button></div>`;
+  if(itens.length)h+=`<div>${itens.map(m=>{
+    const txt=m.st==='vencida'?(m.falta<0?'passou '+n1(-m.falta)+' km':'chegou a hora'):m.st==='troca'?'refazer':m.st==='sem'?'sem hodômetro':'faltam '+n1(m.falta)+' km';
+    return `<div class="mnt"><div class="mnt-top"><span class="gn">${esc(m.nome)}</span><span class="mnt-st${m.st==='vencida'?' neg':m.st==='perto'?' wrn':''}">${esc(txt)}</span></div>
+      <div class="prog ${m.st==='vencida'?'b':m.st==='perto'?'w':'n'}"><i style="width:${Math.round(m.pct*100)}%"></i></div>
+      <div class="hint">${m.st==='troca'?'O hodômetro atual está menor que o da última vez ('+esc(n1(m.feitoKm))+' km). Se o carro foi trocado, toque em “Fiz agora” ou remova o item.'
+        :'A cada '+esc(n1(m.cada))+' km · última vez com '+esc(n1(m.feitoKm))+' km · próxima com '+esc(n1(m.prox))+' km'}</div>
+      <div class="mnt-act"><button class="linkbtn" data-mntok="${m.i}">${ic('check')}${S.mntOk===m.i?'Toque de novo: feito com '+esc(n1(odo))+' km':'Fiz agora'}</button>
+      <button class="linkbtn ${S.mntDel===m.i?'danger':'quiet'}" data-mntrm="${m.i}">${S.mntDel===m.i?'Toque de novo para remover':'Remover'}</button></div></div>`}).join('')}</div>`;
+  h+=`<h3>${itens.length?'Acompanhar outro item':'O que acompanhar'}</h3>
+    ${sug.length?`<div class="chips">${sug.map(s=>`<button class="chip" data-sugm="${esc(s[0])}">${esc(s[0])}</button>`).join('')}</div>`:''}
+    <div class="grid1">${fld('m_nome','Item',f.nome,{txt:true,ph:'Ex.: Troca de óleo'})}</div>
+    <div class="grid2">${fld('m_cada','Fazer a cada',f.cada,{mode:'numeric',unit:'km',hint:'Confira com a locadora'})}${fld('m_feito','Última vez com',f.feito,{mode:'numeric',unit:'km',hint:'Em branco: feito agora'})}</div>
+    ${errBox('manut')}<button id="b_mntAdd">${ic('plus')}Adicionar item</button>`;
+  return sec('wrench','b','Manutenção do carro',h);
+}
+/* consumo real, pelos litros anotados nos abastecimentos */
+function cardConsumo(){
+  const c=S.cfg,r=consumoReal(S.D),cs=consumos(c),plano=c.combTipo==='etanol'?cs.e:cs.g;
+  if(!r.ok)return sec('fuel','a','Consumo real',vazio(r.n?'Falta mais um abastecimento':'Anote os litros ao abastecer',
+    r.n?'Com o próximo abastecimento com os litros anotados, o app calcula quantos km o carro faz por litro.':'Na aba Dia, em Combustível, informe o valor e os litros. A partir do segundo abastecimento o app mostra quantos km o carro faz por litro e quanto custa cada km.','fuel'));
+  const dif=plano>0?(r.kmL-plano)/plano:0;
+  return sec('fuel','a','Consumo real',`<div class="sumline"><span>O carro está fazendo</span><b>${esc(n1(r.kmL,1))} km/L</b></div>
+    ${r.piorou?verdict('warn','O consumo parece ter piorado '+esc(n1((1-r.recente/r.anterior)*100))+'%.','De '+esc(n1(r.anterior,1))+' para '+esc(n1(r.recente,1))+' km/L nos últimos abastecimentos. Se você completou o tanque nessas vezes, vale conferir a calibragem dos pneus, o filtro de ar e o posto.'):''}
+    <div class="rows">
+      ${r.precoMedio>0?`<div class="row"><span class="k">Preço médio do litro</span><span class="v">${esc(brl(r.precoMedio))}</span></div>`:''}
+      ${r.custoKm>0?`<div class="row"><span class="k">Custo real por km</span><span class="v">${esc(brl(r.custoKm))}</span></div>`:''}
+      <div class="row"><span class="k">Consumo que está no plano</span><span class="v">${esc(n1(plano,1))} km/L</span></div>
+    </div>
+    ${plano>0&&Math.abs(dif)>=0.08?`<div class="note">O consumo do plano está ${dif<0?'acima':'abaixo'} do real. Atualize o consumo na aba Plano para a estimativa de combustível ficar mais certa.</div>`:''}
+    <div class="hint">Conta: ${esc(n1(r.km))} km rodados ÷ ${esc(n1(r.litros,1))} L, em ${r.trechos} ${r.trechos>1?'trechos':'trecho'} entre abastecimentos com os litros anotados. Fica mais exato enchendo o tanque sempre até o mesmo ponto.</div>`);
+}
 function renderRua(){
   if(!cfgOk(S.cfg))return semPlano();
   const m=ctx().m,t=tabelaBolso(m);
@@ -1158,7 +1537,8 @@ function renderRua(){
     <table><thead><tr><th>Distância</th><th>Mínimo</th></tr></thead><tbody>${t.kms.map(r=>`<tr><td>${r.k} km</td><td>${esc(brl(r.v))}</td></tr>`).join('')}</tbody></table>
     <table><thead><tr><th>Tempo</th><th>Mínimo</th></tr></thead><tbody>${t.mins.map(r=>`<tr><td>${r.t} min</td><td>${esc(brl(r.v))}</td></tr>`).join('')}</tbody></table>
   </div>`)+
-  sec('fuel','a','Etanol ou gasolina',`<div class="grid2">${money('p_e','Etanol, por litro',S.precos.p_e)}${money('p_g','Gasolina, por litro',S.precos.p_g)}</div><div id="fuelOut" class="stack"></div>`);
+  sec('fuel','a','Etanol ou gasolina',`<div class="grid2">${money('p_e','Etanol, por litro',S.precos.p_e)}${money('p_g','Gasolina, por litro',S.precos.p_g)}</div><div id="fuelOut" class="stack"></div>`)+
+  cardConsumo()+cardManutencao();
 }
 function updFuel(){
   const out=$('#fuelOut');if(!out||!cfgOk(S.cfg))return;const c=S.cfg,cs=consumos(c),r=compararCombustivel(c,num(S.precos.p_e),num(S.precos.p_g));
@@ -1188,7 +1568,8 @@ function renderPlano(){
     ${fld('c_kmLimite','Limite por semana',v.c_kmLimite,{mode:'numeric',unit:'km'})}
     ${money('c_kmExced','Km excedente',v.c_kmExced,{hint:'Preço de cada km além do limite'})}
     <div class="field"><label for="c_inicioSem">Semana começa na</label><select id="c_inicioSem">${DOW.map((d,i)=>`<option value="${i}"${String(i)===v.c_inicioSem?' selected':''}>${esc(d)}</option>`).join('')}</select></div>
-    ${money('c_invest','Gasto inicial',v.c_invest,{hint:'Caução e outros gastos para começar. Opcional'})}</div>`);
+    ${money('c_invest','Gasto inicial',v.c_invest,{hint:'Caução e outros gastos para começar. Opcional'})}</div>
+    ${cfgOk(S.cfg)?'<div class="hint big">A locadora cobrou um valor diferente em alguma semana? Não mude o aluguel aqui: informe em <strong>Aluguel de cada semana</strong>, mais abaixo.</div>':''}`);
   h+=sec('fuel','a','Combustível',`<div class="grid2">
     <div class="field"><label for="c_combTipo">Você abastece com</label><select id="c_combTipo"><option value="gasolina"${v.c_combTipo==='gasolina'?' selected':''}>gasolina</option><option value="etanol"${v.c_combTipo==='etanol'?' selected':''}>etanol</option></select></div>
     ${money('c_precoComb','Preço do litro',v.c_precoComb,{hint:'Do combustível que você usa'})}
@@ -1208,12 +1589,23 @@ function renderPlano(){
     <button class="linkbtn" id="b_cfgCancel">Cancelar</button>`;
   else rot+=`${errBox('cfg')}<button class="primary" id="b_cfg">${ic('check')}Salvar plano</button>`;
   h+=sec('target','g','Rotina e meta',rot);
+  if(cfgOk(S.cfg))h+=cardAluguelSemanas();
   h+=sec('cash','g','Fontes de receita',`<div class="hint big">Uber e 99 já vêm no lançamento. Cadastre aqui as outras, como corridas particulares ou outro aplicativo: cada uma vira um campo na seção Receitas.</div>
     <div>${['Uber','99'].map(n=>`<div class="gasto"><span class="gn">${n}</span><span class="hint">fixa</span><span></span></div>`).join('')}
     ${fontes.map((n,i)=>`<div class="gasto"><span class="gn">${esc(n)}</span><span></span><button class="rm" data-rmfonte="${i}" aria-label="Remover ${esc(n)}">${ic('x')}</button></div>`).join('')}</div>
     ${blocoFontes()}`);
   if(cfgOk(S.cfg))h+=cardDeOndeVem()+cardComparador();
-  return h+cardBackup();
+  return h+cardBackup()+cardNuvem();
+}
+/* aluguel de cada semana: o valor do plano ou o que a locadora cobrou de fato */
+function cardAluguelSemanas(){
+  const c=S.cfg,atual=semAtual(),prox=ymd(addDays(parseYmd(atual),7)),ps=primeiraSemana()||atual,lista=[prox];
+  for(let w=atual,i=0;w>=ps&&i<104;w=ymd(addDays(parseYmd(w),-7)),i++)lista.push(w);
+  const vis=S.alugMais?lista:lista.slice(0,6);
+  return sec('cash','a','Aluguel de cada semana',`<div class="hint big">O app usa o valor do plano em todas as semanas. Quando a locadora cobrar diferente, toque na semana e informe o valor cobrado: as contas da semana, do mês e o saldo da operação passam a usar esse valor.</div>
+    <div class="daylist hist">${vis.map(w=>{const p=planoDe(c,w),per=dm(w)+' a '+dm(ymd(addDays(parseYmd(w),6))),fixo=w===prox?'Próxima semana':w===atual?'Esta semana':'';
+      return `<button data-alug="${esc(w)}" aria-expanded="${S.alugEd===w?'true':'false'}"><span class="d"><b>${esc(fixo||per)}${p.ajustado?' <span class="tag nt">valor informado</span>':''}</b><span class="hint">${fixo?esc(per)+' · ':''}${p.ajustado?'no plano: '+esc(brl(p.aluguelPlano)):'valor do plano'}</span></span><span class="n">${esc(brl(p.aluguel))}</span><span class="n muted">${ic('right')}</span></button>${editorAluguel(w)}`}).join('')}</div>
+    ${lista.length>6?`<button class="linkbtn" id="b_alugMais">${S.alugMais?'Mostrar só as mais recentes':'Mostrar as '+(lista.length-6)+' semanas anteriores'}</button>`:''}`);
 }
 /* cópia de segurança: texto com o plano e os dias, para guardar ou levar a outro aparelho */
 function textoBackup(){return JSON.stringify({app:'caixa-do-volante',v:1,quando:new Date().toISOString(),cfg:S.cfg||null,dias:S.dias})}
@@ -1224,6 +1616,7 @@ function limparDia(d){
   const o={uber:r2(nn(d.uber)),n99:r2(nn(d.n99)),receitas:limparLista(d.receitas,20),horas:Math.min(24,r2(nn(d.horas))),abast:r2(nn(d.abast)),corridas:Math.round(nn(d.corridas)),gastos:limparLista(d.gastos,40)};
   if(nn(d.alim)>0)o.gastos.push({nome:'Alimentação',valor:r2(nn(d.alim))});if(nn(d.outros)>0)o.gastos.push({nome:'Outros',valor:r2(nn(d.outros))});
   if(nn(d.odoIni)>0&&nn(d.odoFim)>=nn(d.odoIni)){o.odoIni=Math.round(nn(d.odoIni));o.odoFim=Math.round(nn(d.odoFim))}else if(nn(d.km)>0)o.km=r2(nn(d.km));
+  const al=Math.round(nn(d.abastL)*1000)/1000;if(al>0)o.abastL=Math.min(500,al);
   if(d.est)o.est=true;if(d.lote)o.lote=String(d.lote).slice(0,24);
   if(d.oc&&typeof d.oc==='object'&&d.oc.tipo){o.oc={tipo:String(d.oc.tipo).slice(0,30),parado:!!d.oc.parado,nota:String(d.oc.nota||'').slice(0,200)};if(!o.oc.parado&&nn(d.oc.horas)>0)o.oc.horas=Math.min(24,r2(nn(d.oc.horas)))}
   return o;
@@ -1235,7 +1628,15 @@ function limparCfg(c){
     diasSem:Math.min(7,Math.max(1,Math.round(nn(b.diasSem))||6)),horasDia:Math.min(24,nn(b.horasDia)||10),despDia:r2(nn(b.despDia)),aprov:Math.min(100,Math.max(10,nn(b.aprov)||70)),invest:r2(nn(b.invest)),
     planos:(Array.isArray(b.planos)?b.planos:[]).slice(0,8).map(p=>({nome:String((p&&p.nome)||'Plano').slice(0,30),aluguel:r2(nn(p&&p.aluguel)),kmLimite:Math.round(nn(p&&p.kmLimite)),kmExced:r2(nn(p&&p.kmExced))})),
     planoHist:(Array.isArray(b.planoHist)?b.planoHist:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(String(h.ate))).slice(-12).map(h=>({ate:String(h.ate),aluguel:r2(nn(h.aluguel)),kmLimite:Math.round(nn(h.kmLimite)),kmExced:r2(nn(h.kmExced))})),
-    fontes:(b.fontes||[]).map(x=>String(x).trim().slice(0,20)).filter(x=>x).slice(0,6)};
+    fontes:(b.fontes||[]).map(x=>String(x).trim().slice(0,20)).filter(x=>x).slice(0,6),
+    manut:(Array.isArray(b.manut)?b.manut:[]).map(m=>({nome:String((m&&m.nome)||'').trim().slice(0,30)||'Item',cada:Math.min(200000,Math.round(nn(m&&m.cada))),feitoKm:Math.round(nn(m&&m.feitoKm))})).filter(m=>m.cada>0).slice(0,12),
+    alugSem:limparAlug(b.alugSem),
+    odo:b.odo&&nn(b.odo.km)>0&&/^\d{4}-\d{2}-\d{2}$/.test(String(b.odo.em))?Object.assign({km:Math.round(nn(b.odo.km)),em:String(b.odo.em)},b.odo.zera?{zera:true}:{}):null};
+}
+function limparAlug(m){ // aluguéis informados por semana: data de início → valor
+  const o={};if(!m||typeof m!=='object'||Array.isArray(m))return o;
+  Object.keys(m).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-160).forEach(k=>{const v=Number(m[k]);if(isFinite(v)&&v>=0)o[k]=r2(v)});
+  return o;
 }
 function lerBackup(txt){
   let o;try{o=JSON.parse(String(txt||'').trim())}catch(e){return {erro:'Esse texto não é uma cópia de segurança válida. Cole o texto inteiro, do primeiro { ao último }.'}}
@@ -1244,12 +1645,21 @@ function lerBackup(txt){
   for(const id in o.dias){if(n>=1500)break;if(!/^\d{4}-\d{2}-\d{2}$/.test(id))continue;const d=limparDia(o.dias[id]);if(d){dias[id]=d;n++}}
   const cfg=o.cfg&&typeof o.cfg==='object'?limparCfg(o.cfg):null;
   if(!n&&!cfg)return {erro:'A cópia está vazia.'};
-  return {dias:dias,cfg:cfg,n:n};
+  return {dias:dias,cfg:cfg,n:n,tem:cfg?{manut:Array.isArray(o.cfg.manut),odo:Object.prototype.hasOwnProperty.call(o.cfg,'odo')}:null};
+}
+// plano que vem de uma cópia: os aluguéis informados por semana se juntam (na mesma semana vale o da cópia),
+// e o que uma cópia antiga não traz (manutenção, leitura do hodômetro) continua como está neste aparelho
+function juntarCfg(local,r){
+  const c=Object.assign({},r.cfg);if(!local)return c;const l=normCfg(local);
+  c.alugSem=limparAlug(Object.assign({},l.alugSem,c.alugSem));
+  if(!r.tem.manut)c.manut=l.manut;
+  if(!r.tem.odo)c.odo=l.odo;
+  return c;
 }
 function cardBackup(){
   const n=Object.keys(S.dias).length,k=S.bk;
   return sec('copy','b','Cópia de segurança',`
-    ${useLocal?'<div class="note">Os lançamentos ficam guardados neste aparelho. Se o app for removido ou os dados do navegador forem apagados, eles se perdem. Faça uma cópia de vez em quando.</div>':''}
+    ${useLocal&&!(podeNuvem&&nvCfg())?'<div class="note">Os lançamentos ficam guardados neste aparelho. Se o app for removido ou os dados do navegador forem apagados, eles se perdem. Faça uma cópia de vez em quando.</div>':''}
     ${!useLocal&&k.soLocal?`<div class="note">Há ${k.soLocal} ${k.soLocal>1?'dias salvos':'dia salvo'} só neste aparelho, de quando ele estava sem acesso à conta.</div><button id="b_bkEnviar">${ic('check')}Enviar para a minha conta</button>`:''}
     <div class="hint big">A cópia é um texto com o seu plano${n===0?'':n===1?' e o dia lançado':' e os '+n+' dias lançados'}. Guarde nas Notas do telefone ou mande para você mesmo. Ela também serve para levar tudo a outro aparelho.</div>
     ${podeCompartilhar?`<button id="b_bkShare">${ic('copy')}Enviar cópia (Notas, WhatsApp, e-mail)</button>`:''}
@@ -1261,10 +1671,108 @@ function cardBackup(){
     <button id="b_bkRestaurar">${k.conf?'Toque de novo para restaurar '+k.n+(k.n===1?' dia':' dias'):'Restaurar cópia'}</button>
     ${k.conf?'<div class="hint">Dias com a mesma data são substituídos pelos da cópia. Os outros continuam como estão.</div>':''}`);
 }
+/* cópia automática na nuvem (só no app instalado, fora do Claude): um arquivo em um repositório particular do GitHub do próprio motorista.
+   A chave de acesso fica guardada só neste aparelho e só é enviada ao GitHub. */
+const podeNuvem=!window.claude&&typeof fetch==='function';
+const NV={arq:'caixa-do-volante.json',t:null,ocupado:false,denovo:false};
+function nvCfg(){const n=lsGet('cv_nuvem',null);return n&&typeof n==='object'&&n.repo&&n.token?n:null}
+function nvDev(){let d=lsGet('cv_dev','');if(!d){d=novoLote();lsSet('cv_dev',d)}return d} // identifica este aparelho na cópia
+function nvRepoPadrao(){const m=/^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname);return m?m[1]+'/caixa-do-volante-dados':''}
+function b64(s){const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)}
+function deB64(s){const bin=atob(String(s).replace(/\s/g,'')),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b)}
+function quandoTxt(ms){const d=new Date(ms);return (ymd(d)===hojeStr()?'hoje':'em '+pad(d.getDate())+'/'+pad(d.getMonth()+1))+' às '+pad(d.getHours())+':'+pad(d.getMinutes())}
+async function nvFetch(n,caminho,metodo,corpo){
+  const h={'Accept':'application/vnd.github+json','Authorization':'Bearer '+n.token,'X-GitHub-Api-Version':'2022-11-28'};if(corpo)h['Content-Type']='application/json';
+  const r=await fetch('https://api.github.com/repos/'+n.repo+caminho,{method:metodo||'GET',cache:'no-store',headers:h,body:corpo?JSON.stringify(corpo):undefined});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {st:r.status,j:j};
+}
+function nvErro(st,ligando){return st===0?(ligando?'Sem internet agora. Tente ligar de novo quando a conexão voltar.':'Sem internet agora. A cópia segue sozinha quando a conexão voltar.')
+  :st===401?(ligando?'O GitHub não aceitou essa chave de acesso. Confira se ela foi copiada inteira, ou crie outra.':'O GitHub não aceitou a chave de acesso: ela pode ter sido apagada ou ter vencido. Desligue a cópia e ligue de novo com uma chave nova.')
+  :st===403?'A chave não tem permissão para gravar nesse repositório (ela precisa de “Contents: Read and write”), ou o GitHub limitou os acessos por alguns minutos.'
+  :st===404?'O GitHub não encontrou esse repositório com essa chave. Confira o nome e se a chave dá acesso a ele.'
+  :'O GitHub respondeu com um erro ('+st+'). Tente de novo em alguns minutos.'}
+function nvGravar(n,mud){ // guarda o estado da cópia, a não ser que ela tenha sido desligada ou trocada no meio do envio
+  const cur=nvCfg();if(!cur||cur.token!==n.token||cur.repo!==n.repo)return;
+  lsSet('cv_nuvem',Object.assign({},cur,mud));avisoLocal();if(S.tab==='plano')render();
+}
+function nvAgendar(){ // chamada a cada gravação neste aparelho: envia logo depois, juntando gravações seguidas em um envio só
+  if(!podeNuvem)return;const n=nvCfg();if(!n)return;
+  if(!n.pend)lsSet('cv_nuvem',Object.assign({},n,{pend:true}));
+  clearTimeout(NV.t);NV.t=setTimeout(()=>{nvEnviar(false)},1500);
+}
+function nvOutro(n,j){ // a cópia que está na nuvem veio de outro aparelho e é mais nova que o último envio deste?
+  let rem=null;try{rem=JSON.parse(deB64((j&&j.content)||''))}catch(e){}
+  const rq=rem?Date.parse(rem.quando)||0:0;
+  return rem&&typeof rem==='object'&&rem.dev!==nvDev()&&(!n.quando||rq>n.quando)?{quando:rq,n:rem.dias&&typeof rem.dias==='object'?Object.keys(rem.dias).length:0}:null;
+}
+async function nvConferir(){ // ao abrir o app sem nada por enviar: vê se outro aparelho mandou uma cópia mais nova
+  const n=nvCfg();if(!n||n.pend||n.conflito||NV.ocupado||navigator.onLine===false)return;
+  NV.visto=Date.now();let g;
+  try{g=await nvFetch(n,'/contents/'+NV.arq)}catch(e){return}
+  if(g.st!==200||!g.j)return;
+  const outro=nvOutro(n,g.j);if(outro)nvGravar(n,{conflito:outro});
+}
+async function nvEnviar(forcar){
+  const n=nvCfg();if(!n)return;if(NV.ocupado){NV.denovo=true;return}
+  NV.ocupado=true;
+  try{
+    const arq='/contents/'+NV.arq;let g,sha;
+    try{g=await nvFetch(n,arq)}catch(e){nvGravar(n,{pend:true,erro:nvErro(0),erroSt:0});return}
+    if(g.st===200&&g.j&&g.j.sha){sha=g.j.sha;
+      if(!forcar){const outro=nvOutro(n,g.j);if(outro){nvGravar(n,{pend:true,erro:'',erroSt:0,conflito:outro});return}} // não grava por cima sem perguntar
+    }else if(g.st!==404){nvGravar(n,{pend:true,erro:nvErro(g.st),erroSt:g.st});return}
+    const copia=JSON.parse(textoBackup());copia.dev=nvDev();let p;
+    try{p=await nvFetch(n,arq,'PUT',{message:'Cópia automática do Caixa do Volante',content:b64(JSON.stringify(copia)),sha:sha})}catch(e){nvGravar(n,{pend:true,erro:nvErro(0),erroSt:0});return}
+    if(p.st===200||p.st===201){lsSet('cv_bk_quando',Date.now());nvGravar(n,{pend:false,erro:'',erroSt:0,conflito:null,quando:Date.now()})}
+    else nvGravar(n,{pend:true,erro:nvErro(p.st),erroSt:p.st});
+  }finally{NV.ocupado=false;if(NV.denovo){NV.denovo=false;nvAgendar()}}
+}
+async function nvBaixar(){ // traz a cópia da nuvem e junta com o que está neste aparelho; devolve o texto do erro, se houver
+  const n=nvCfg();if(!n)return 'A cópia na nuvem não está ligada.';
+  let g;try{g=await nvFetch(n,'/contents/'+NV.arq)}catch(e){return nvErro(0)}
+  if(g.st===404)return 'Ainda não há cópia guardada nesse repositório.';
+  if(g.st!==200||!g.j)return nvErro(g.st);
+  let txt='';try{txt=deB64(g.j.content||'')}catch(e){}
+  const r=lerBackup(txt);if(r.erro)return 'A cópia que está na nuvem não pôde ser lida.';
+  let rq=0;try{rq=Date.parse(JSON.parse(txt).quando)||0}catch(e){}
+  const m=Object.assign({},S.dias);for(const id in r.dias)m[id]=r.dias[id];
+  setDias(m);lsSet('cv_dias',m);
+  if(r.cfg){const c=juntarCfg(S.cfg,r);S.cfg=normCfg(c);lsSet('cv_cfg',c)}
+  S.draftCfg=null;S.draft=null;lsDel('cv_draft');
+  nvGravar(n,{quando:Math.max(Date.now(),rq+1),conflito:null,erro:'',erroSt:0,pend:true});nvAgendar(); // o resultado da junção volta para a nuvem
+  return '';
+}
+function cardNuvem(){
+  if(!(podeNuvem&&useLocal))return '';
+  const n=nvCfg(),k=S.nv,aviso=errBox('nuvem')+(k.msg?`<div class="ok" role="status">${ic('check')}<span>${esc(k.msg)}</span></div>`:'');
+  if(!n){
+    const link='https://github.com/settings/personal-access-tokens/new?name=Caixa+do+Volante&description=C%C3%B3pia+autom%C3%A1tica+dos+lan%C3%A7amentos&expires_in=none&contents=write';
+    return sec('cloud','b','Cópia automática na nuvem',`<div class="hint big">Guarda sozinho uma cópia dos lançamentos toda vez que você salva, em um repositório particular do seu GitHub. Se trocar de aparelho ou perder os dados, é só baixar.</div>
+      <ol class="passos"><li>Tenha no GitHub um repositório <strong>particular</strong> só para essa cópia.</li>
+      <li><a href="${link}" target="_blank" rel="noopener">Crie a chave de acesso no GitHub</a>. Em “Repository access”, escolha “Only select repositories” e marque só esse repositório. A permissão de gravar o conteúdo já vem marcada.</li>
+      <li>Copie a chave que o GitHub mostrar e cole no campo abaixo.</li></ol>
+      ${fld('nv_repo','Repositório',k.repo||nvRepoPadrao(),{txt:true,ph:'usuario/repositorio'})}
+      <div class="field"><label for="nv_token">Chave de acesso</label><input id="nv_token" class="txt" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(k.token)}"><div class="hint">Fica guardada só neste aparelho e só é enviada ao GitHub.</div></div>
+      ${aviso}<button id="b_nvLigar">${ic('cloud')}Ligar a cópia na nuvem</button>`);
+  }
+  const c=n.conflito;
+  const estado=c?`<div class="note">A nuvem tem uma cópia de outro aparelho${c.n?', com '+c.n+(c.n===1?' dia lançado':' dias lançados'):''}${c.quando?', enviada '+esc(quandoTxt(c.quando)):''}. Baixe essa cópia para juntar com o que está neste aparelho: o resultado volta para a nuvem. Onde os dois têm o mesmo dia, vale o da nuvem, e o plano passa a ser o da nuvem.</div>`
+    :n.pend&&n.erro?verdict(n.erroSt?'bad':'warn','A última cópia não foi enviada.',esc(n.erro))
+    :n.pend?verdict('warn','Cópia a caminho.','Ela é enviada em instantes, ou assim que houver internet.')
+    :verdict('good','Ligada.','Última cópia enviada '+esc(quandoTxt(n.quando))+'.');
+  return sec('cloud','b','Cópia automática na nuvem',`${estado}
+    <div class="rows"><div class="row"><span class="k">Repositório</span><span class="v sm">${esc(n.repo)}</span></div></div>
+    ${aviso}
+    ${c?`<div class="stack"><button class="primary" id="b_nvBaixar">${ic('cloud')}Baixar e juntar</button><button id="b_nvForcar">Enviar a deste aparelho por cima</button></div>`
+      :`<div class="stack"><button id="b_nvEnviar">${ic('cloud')}Enviar agora</button><button id="b_nvBaixar">${k.conf?'Toque de novo para baixar e juntar':'Baixar a cópia da nuvem'}</button></div>
+        ${k.conf?'<div class="hint">Dias com a mesma data são substituídos pelos da nuvem, e o plano passa a ser o da nuvem. Os outros dias continuam como estão.</div>':''}`}
+    <button class="linkbtn ${k.des?'danger':'quiet'}" id="b_nvDesligar">${k.des?'Toque de novo para desligar':'Desligar a cópia na nuvem'}</button>`);
+}
 function cardDeOndeVem(){
   const x=ctx(),c=x.c,ck=x.ck,m=x.m;
   return sec('gauge','b','De onde vem o mínimo',`<div class="hint big">Conta de uma semana rodando ${esc(n1(m.K))} km.</div><div class="rows">
-    <div class="row"><span class="k">Aluguel</span><span class="v">${esc(brl(c.aluguel))}</span></div>
+    <div class="row"><span class="k">Aluguel${Math.abs(m.aluguel-c.aluguel)>=0.005?' (valor cobrado nesta semana)':''}</span><span class="v">${esc(brl(m.aluguel))}</span></div>
     <div class="row"><span class="k">Combustível (${esc(brl(ck.v))}/km, ${ck.real?'média real':'estimativa'})</span><span class="v">${esc(brl(m.combSem))}</span></div>
     <div class="row"><span class="k">Despesas (${esc(c.diasSem)} dias)</span><span class="v">${esc(brl(m.despSem))}</span></div>
     ${m.custoExc>0?`<div class="row"><span class="k">Km excedente (${esc(n1(m.kmExc))} km)</span><span class="v">${esc(brl(m.custoExc))}</span></div>`:''}
@@ -1308,9 +1816,10 @@ function render(force){
   S.pending=false;
   const topo=S.err.at==='top'?`<section class="card">${errBox('top')}</section>`:'';
   view.innerHTML=topo+(S.tab==='dia'?renderDia():S.tab==='semana'?renderSemana():S.tab==='mes'?renderMes():S.tab==='rua'?renderRua():renderPlano());
-  updOdo();updRec();updSim();updFuel();updPer();
+  updOdo();updRec();updLit();updSim();updFuel();updPer();
 }
-function go(tab){S.tab=tab;S.msg='';clearErr();S.copia=null;S.confirmDel=false;S.pendCfg=null;S.addFonte=false;S.hist=false;S.bk.conf=false;S.bk.msg='';S.bk.out='';render(true);window.scrollTo(0,0)}
+function go(tab){S.tab=tab;S.msg='';clearErr();S.copia=null;S.confirmDel=false;S.pendCfg=null;S.addFonte=false;S.hist=false;S.bk.conf=false;S.bk.msg='';S.bk.out='';
+  S.alugEd=null;S.mntOk=-1;S.mntDel=-1;S.odoEd=false;S.odoConf=null;S.fech=null;S.nv.conf=false;S.nv.des=false;S.nv.msg='';render(true);window.scrollTo(0,0)}
 function setData(d){const hoje=hojeStr();S.data=d>hoje?hoje:d;S.draft=null;lsDel('cv_draft');S.msg='';clearErr();S.copia=null;S.confirmDel=false;S.leitura='';render(true)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
 $('#regua').addEventListener('click',e=>{if(e.target.closest('#b_saldo')){S.oper=true;go('mes')}}); // o saldo do topo abre a operação inteira
@@ -1321,11 +1830,14 @@ view.addEventListener('input',e=>{
   if(id==='oc_nota'||id==='oc_horas'){const dr=getDraft();dr.oc[id==='oc_nota'?'nota':'horas']=t.value;dr.dirty=true;saveDraftLS()}
   else if(id.indexOf('r_')===0&&t.dataset.rec!=null){const dr=getDraft();dr.rec[t.dataset.rec]=t.value;dr.dirty=true;saveDraftLS();updRec()}
   else if(id.indexOf('qr_')===0&&t.dataset.rec!=null&&S.per){S.per.rec[t.dataset.rec]=t.value;updPer()}
-  else if(id.indexOf('f_')===0||id.indexOf('g_')===0){const dr=getDraft();dr.v[id]=t.value;dr.dirty=true;saveDraftLS();if(id==='f_odoIni'||id==='f_odoFim')updOdo();if(id==='f_uber'||id==='f_n99')updRec()}
+  else if(id.indexOf('f_')===0||id.indexOf('g_')===0){const dr=getDraft();dr.v[id]=t.value;dr.dirty=true;saveDraftLS();if(id==='f_odoIni'||id==='f_odoFim')updOdo();if(id==='f_uber'||id==='f_n99')updRec();if(id==='f_abast'||id==='f_litros')updLit()}
   else if(id.indexOf('c_')===0){const dc=getDraftCfg();dc.v[id]=t.value;dc.dirty=true}
   else if(id.indexOf('s_')===0){S.sim[id]=t.value;updSim()}
   else if(id.indexOf('p_')===0){S.precos[id]=t.value;lsSet('cv_precos',S.precos);updFuel()}
   else if(id==='nf_nome'){S.nf=t.value}
+  else if(id==='a_valor'){S.alugV=t.value}
+  else if(id.indexOf('m_')===0){S.mnt[id.slice(2)]=t.value;if(id==='m_odo')S.odoConf=null}
+  else if(id==='nv_repo'||id==='nv_token'){S.nv[id.slice(3)]=t.value}
   else if(id==='bk_txt'){S.bk.txt=t.value;S.bk.conf=false}
   else if(id.indexOf('n_')===0){S.novo[id]=t.value}
   else if(id.indexOf('q_')===0&&S.per&&id!=='q_de'&&id!=='q_ate'){S.per.v[id]=t.value;updPer()}
@@ -1336,7 +1848,16 @@ view.addEventListener('change',e=>{
   else if(t.id==='f_print'){lerPrints(t.files)}
   else if((t.id==='q_de'||t.id==='q_ate')&&S.per&&!S.per.fila){S.per[t.id==='q_de'?'de':'ate']=t.value>hojeStr()?hojeStr():t.value;clearErr();render(true)}
 });
+// gráficos: tocar, arrastar ou usar as setas mostra a semana
+function chDe(e){
+  if(!e.target.closest||!e.target.closest('svg.chart'))return;
+  const el=e.type==='pointermove'?document.elementFromPoint(e.clientX,e.clientY):e.target,h=el&&el.closest?el.closest('.hit'):null;
+  if(h)chSel(h.dataset.ch,Number(h.dataset.i));
+}
+view.addEventListener('pointerdown',chDe);view.addEventListener('pointermove',chDe);
 view.addEventListener('keydown',e=>{
+  const sv=e.target.closest?e.target.closest('svg.chart'):null;
+  if(sv){const g=CH[sv.id];if(g&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();chSel(sv.id,Math.max(0,Math.min(g.pts.length-1,g.sel+(e.key==='ArrowLeft'?-1:1))))}return}
   if(e.key!=='Enter')return;
   if(e.target.id==='g_valor'||e.target.id==='g_nome'){e.preventDefault();A.b_addG()}
   else if(e.target.id==='nf_nome'){e.preventDefault();A.b_addFonte()}
@@ -1350,6 +1871,7 @@ const A={
     const receitas=fontesDoDia().map(n=>({nome:String(n).slice(0,20),valor:r2(num(dr.rec[n]))})).filter(x=>x.valor>0);
     const doc={uber:r2(num(v.f_uber)),n99:r2(num(v.f_n99)),receitas:receitas,horas:r2(num(v.f_horas)),abast:r2(num(v.f_abast)),corridas:Math.round(num(v.f_corridas)),gastos:gastos};
     const fat=doc.uber+doc.n99+receitas.reduce((a,x)=>a+x.valor,0);
+    const lit=Math.round(num(v.f_litros)*1000)/1000;if(lit>0)doc.abastL=lit;
     const o=dr.oc;let ocDoc=null;
     if(o.aberta&&(o.tipo||String(o.nota).trim()||o.parado)){
       if(!o.tipo){fail('oc','Escolha o tipo da ocorrência.');return}
@@ -1366,8 +1888,9 @@ const A={
       else if(a>0&&z<a)err='O hodômetro do fim está menor que o do início.';
       else if(a>0&&z-a>2000)err='A diferença entre os hodômetros passa de 2.000 km. Confira os números.';
       else if(a>0){doc.odoIni=a;doc.odoFim=z}}
-    if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0)&&!gastos.length&&!ocDoc)err='Informe ao menos uma receita, a quilometragem, uma despesa ou uma ocorrência.';
+    if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0)&&!gastos.length&&!ocDoc&&!(doc.abast>0)&&!(lit>0))err='Informe ao menos uma receita, a quilometragem, um abastecimento, uma despesa ou uma ocorrência.';
     if(!err&&doc.horas>24)err='As horas online passam de 24. Confira o número.';
+    if(!err&&lit>300)err='Os litros abastecidos passam de 300. Confira o número.';
     if(err){fail('fim',err);return}
     b.disabled=true;clearErr();
     await saveDia(S.data,doc);
@@ -1458,7 +1981,7 @@ const A={
     if(!S.bk.conf){S.bk.conf=true;S.bk.n=r.n;S.bk.msg='';clearErr();render(true);return}
     S.bk.conf=false;clearErr();const ids=Object.keys(r.dias).sort();let i=0;
     S.bk.msg='Restaurando…';render(true);
-    if(r.cfg)await saveCfg(r.cfg);
+    if(r.cfg)await saveCfg(juntarCfg(S.cfg,r));
     for(const id of ids){await saveDia(id,r.dias[id]);i++;S.bk.msg='Restaurando '+i+' de '+ids.length+'…';const m=$('#bkMsg');if(m)m.textContent=S.bk.msg}
     S.bk.txt='';S.draftCfg=null;S.bk.msg=ids.length+(ids.length===1?' dia restaurado':' dias restaurados')+(r.cfg?' e o plano.':'.');render(true);
   },
@@ -1484,7 +2007,8 @@ const A={
       combTipo:v.c_combTipo==='etanol'?'etanol':'gasolina',precoComb:r2(num(v.c_precoComb)),consumoGas:r2(num(v.c_consumoGas)),consumoEta:r2(num(v.c_consumoEta)),
       metaMensal:r2(num(v.c_metaMensal)),kmPlan:Math.round(num(v.c_kmPlan))||Math.round(num(v.c_kmLimite)),kmPessSem:Math.round(num(v.c_kmPessSem)),
       diasSem:Math.min(7,Math.max(1,Math.round(num(v.c_diasSem))||6)),horasDia:Math.min(24,num(v.c_horasDia)||10),despDia:r2(num(v.c_despDia)),
-      aprov:Math.min(100,Math.max(10,num(v.c_aprov)||70)),invest:r2(num(v.c_invest)),planos:old?old.planos:[],planoHist:old?old.planoHist:[],fontes:old?old.fontes:[]};
+      aprov:Math.min(100,Math.max(10,num(v.c_aprov)||70)),invest:r2(num(v.c_invest)),planos:old?old.planos:[],planoHist:old?old.planoHist:[],fontes:old?old.fontes:[],
+      manut:old?old.manut:[],alugSem:old?old.alugSem:{},odo:old?old.odo:null}; // o que não está neste formulário é mantido
     if(!cfgOk(c)){fail('cfg','Preencha aluguel, limite de km, preço do litro e consumo.');return}
     if(c.kmPessSem>=c.kmPlan){fail('cfg','O uso pessoal por semana precisa ser menor que os km que você pretende rodar.');return}
     const mudou=old&&cfgOk(old)&&(old.aluguel!==c.aluguel||old.kmLimite!==c.kmLimite||old.kmExced!==c.kmExced);
@@ -1508,10 +2032,87 @@ const A={
     b.disabled=true;await saveCfg(Object.assign({},c,{planos:planos}));
     S.novo={n_nome:'',n_aluguel:'',n_kmLimite:'',n_kmExced:''};clearErr();render(true);
   },
-  b_wprev(){S.semRef=ymd(addDays(parseYmd(S.semRef||hojeStr()),-7));render(true)},
-  b_wnext(){const n=ymd(addDays(parseYmd(S.semRef||hojeStr()),7));S.semRef=n>hojeStr()?hojeStr():n;render(true)},
-  b_mprev(){const r=S.mesRef,d=new Date(r.a,r.m-2,1);S.mesRef={a:d.getFullYear(),m:d.getMonth()+1};render(true)},
-  b_mnext(){const r=S.mesRef,d=new Date(r.a,r.m,1);if(d<=new Date()){S.mesRef={a:d.getFullYear(),m:d.getMonth()+1}}render(true)}
+  b_wprev(){S.semRef=ymd(addDays(parseYmd(S.semRef||hojeStr()),-7));S.alugEd=null;clearErr();render(true)},
+  b_wnext(){const n=ymd(addDays(parseYmd(S.semRef||hojeStr()),7));S.semRef=n>hojeStr()?hojeStr():n;S.alugEd=null;clearErr();render(true)},
+  async b_alugSalvar(b){
+    const ini=S.alugEd;if(!ini)return;const el=$('#a_valor');if(el)S.alugV=el.value;
+    const txt=String(S.alugV).trim();
+    if(!/\d/.test(txt)){fail('alug','Informe o valor cobrado nesta semana. Se não houve cobrança, digite 0.');return}
+    const v=r2(num(txt));
+    if(v>20000){fail('alug','O valor passa de R$ 20.000,00. Confira o número.');return}
+    b.disabled=true;
+    const semValores=Object.assign({},normCfg(S.cfg),{alugSem:{}});
+    await gravarAluguel(ini,Math.abs(v-planoDe(semValores,ini).aluguel)<0.005?null:v); // igual ao plano: não precisa guardar
+  },
+  async b_alugPlano(b){const ini=S.alugEd;if(!ini)return;b.disabled=true;await gravarAluguel(ini,null)},
+  b_alugCancel(){S.alugEd=null;clearErr();render(true)},
+  b_alugMais(){S.alugMais=!S.alugMais;render(true)},
+  b_odoEd(){S.odoEd=true;S.odoConf=null;S.mnt.odo=inp(odoAgora());clearErr();render(true);const el=$('#m_odo');if(el){el.focus();try{el.select()}catch(err){}}},
+  b_odoCancel(){S.odoEd=false;S.odoConf=null;clearErr();render(true)},
+  async b_odoSalvar(b){
+    const el=$('#m_odo');if(el)S.mnt.odo=el.value;
+    const v=Math.round(num(S.mnt.odo)),atual=odoAgora(),menor=atual>0&&v<atual;
+    if(!(v>0)){fail('odo','Informe o número que aparece no painel do carro.');return}
+    if(v>2000000){fail('odo','O número passa de 2.000.000 km. Confira.');return}
+    if(menor&&S.odoConf!==v){S.odoConf=v;fail('odo','Esse número é menor que o registrado pelos seus lançamentos ('+n1(atual)+' km). Se o carro foi trocado, toque de novo para confirmar.');return}
+    b.disabled=true;S.odoConf=null;
+    // a leitura vale a partir de hoje; se o dia de hoje ainda não tem quilometragem lançada, ela entra antes dele, para o lançamento de hoje somar por cima
+    const hoje=hojeStr(),dh=S.dias[hoje],em=dh&&(dh.odoFim>0||dh.km>0)?hoje:ymd(addDays(parseYmd(hoje),-1));
+    await saveCfg(Object.assign({},normCfg(S.cfg),{odo:menor?{km:v,em:em,zera:true}:{km:v,em:em}}));
+    S.odoEd=false;S.mnt.odo='';clearErr();render(true);
+  },
+  async b_mntAdd(b){
+    for(const k of ['nome','cada','feito']){const el=$('#m_'+k);if(el)S.mnt[k]=el.value}
+    const f=S.mnt,nome=String(f.nome).trim().slice(0,30),cada=Math.round(num(f.cada)),odo=odoAgora(),base=normCfg(S.cfg),lista=(base.manut||[]).slice();
+    let feito=Math.round(num(f.feito));
+    if(!nome){fail('manut','Diga o que você quer acompanhar. Ex.: Troca de óleo.');return}
+    if(temNome(lista.map(m=>m.nome),nome)){fail('manut','Esse item já está na lista.');return}
+    if(!(cada>=500&&cada<=200000)){fail('manut','Informe de quantos em quantos km fazer, entre 500 e 200.000.');return}
+    if(!String(f.feito).trim()){if(odo>0)feito=odo;else{fail('manut','Informe com quantos km foi feito da última vez.');return}}
+    if(odo>0&&feito>odo){fail('manut','A última vez ('+n1(feito)+' km) está maior que o hodômetro atual ('+n1(odo)+' km). Confira os números.');return}
+    if(lista.length>=12){fail('manut','Limite de 12 itens. Remova um para adicionar outro.');return}
+    lista.push({nome:nome,cada:cada,feitoKm:feito});b.disabled=true;
+    await saveCfg(Object.assign({},base,{manut:lista}));
+    S.mnt.nome='';S.mnt.cada='';S.mnt.feito='';S.mntOk=-1;S.mntDel=-1;clearErr();render(true);
+  },
+  async b_nvLigar(b){
+    const er=$('#nv_repo'),et=$('#nv_token');if(er)S.nv.repo=er.value;if(et)S.nv.token=et.value;
+    const repo=String(S.nv.repo||nvRepoPadrao()).trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/i,'').replace(/\/+$/,''),token=String(S.nv.token).trim();
+    S.nv.msg='';
+    if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)){fail('nuvem','Escreva o repositório como usuario/nome. Ex.: joao/caixa-do-volante-dados.');return}
+    if(token.length<20||/\s/.test(token)){fail('nuvem','Cole a chave de acesso inteira, sem espaços.');return}
+    b.disabled=true;clearErr();
+    const n={repo:repo,token:token,quando:0,pend:false,erro:'',erroSt:0,conflito:null};let r;
+    try{r=await nvFetch(n,'')}catch(e){fail('nuvem',nvErro(0,true));return}
+    if(r.st!==200){fail('nuvem',nvErro(r.st,true));return}
+    if(!r.j||r.j.private!==true){fail('nuvem','Esse repositório é público: qualquer pessoa veria os seus lançamentos. Use um repositório particular.');return}
+    lsSet('cv_nuvem',n);S.nv.token='';S.nv.repo='';
+    await nvEnviar(false); // manda a primeira cópia, ou para no aviso se a nuvem já tiver a de outro aparelho
+    const fim=nvCfg();S.nv.msg=fim&&!fim.pend?'Cópia na nuvem ligada. A primeira cópia já foi enviada.':'';render(true);
+  },
+  async b_nvEnviar(b){b.disabled=true;S.nv.msg='';S.nv.conf=false;clearErr();await nvEnviar(false);const n=nvCfg();S.nv.msg=n&&!n.pend?'Cópia enviada para a nuvem.':'';render(true)},
+  async b_nvForcar(b){b.disabled=true;S.nv.msg='';clearErr();await nvEnviar(true);const n=nvCfg();S.nv.msg=n&&!n.pend?'A cópia deste aparelho foi enviada e ficou no lugar da que estava na nuvem.':'';render(true)},
+  async b_nvBaixar(b){
+    const n=nvCfg();if(!n)return;
+    if(!n.conflito&&Object.keys(S.dias).length&&!S.nv.conf){S.nv.conf=true;S.nv.msg='';clearErr();render(true);return}
+    S.nv.conf=false;b.disabled=true;S.nv.msg='';clearErr();
+    const erro=await nvBaixar();
+    if(erro){fail('nuvem',erro);return}
+    const t=Object.keys(S.dias).length;S.nv.msg='Cópia da nuvem trazida para este aparelho. Agora '+(t===1?'é 1 dia lançado.':'são '+t+' dias lançados.');render(true);
+  },
+  b_nvDesligar(){
+    if(!S.nv.des){S.nv.des=true;render(true);return}
+    S.nv.des=false;S.nv.conf=false;clearTimeout(NV.t);lsDel('cv_nuvem');clearErr();
+    S.nv.msg='Cópia na nuvem desligada neste aparelho. O que já foi enviado continua guardado no GitHub.';avisoLocal();render(true);
+  },
+  b_mprev(){const r=S.mesRef,d=new Date(r.a,r.m-2,1);S.mesRef={a:d.getFullYear(),m:d.getMonth()+1};S.fech=null;render(true)},
+  b_mnext(){const r=S.mesRef,d=new Date(r.a,r.m,1);if(d<=new Date()){S.mesRef={a:d.getFullYear(),m:d.getMonth()+1}}S.fech=null;render(true)},
+  async b_fechCopiar(b){
+    const t=textoFechamento(S.mesRef);
+    if(podeCompartilhar){try{await navigator.share({title:'Fechamento do mês',text:t});return}catch(err){if(err&&err.name==='AbortError')return}}
+    try{await navigator.clipboard.writeText(t);const s=b.querySelector('span');if(s)s.textContent='Fechamento copiado'}
+    catch(err){S.fech=t;render(true);const ta=$('#t_fech');if(ta){ta.focus();ta.select()}}
+  }
 };
 async function gravarCfg(c){S.pendCfg=null;await saveCfg(c);S.draftCfg=null;clearErr();S.msg='Plano salvo.';render(true);window.scrollTo(0,0)}
 
@@ -1524,14 +2125,39 @@ view.addEventListener('click',async e=>{
     else if(b.dataset.ocpar!=null){const dr=syncDraft();dr.oc.parado=b.dataset.ocpar==='1';dr.dirty=true;saveDraftLS();render(true)}
     else if(b.dataset.oper!=null){S.oper=b.dataset.oper==='1';render(true);window.scrollTo(0,0)}
     else if(b.dataset.sem){S.semRef=b.dataset.sem;go('semana')}
+    else if(b.dataset.ir){go(b.dataset.ir)}
+    else if(b.dataset.alug){const ini=b.dataset.alug;clearErr();
+      if(S.alugEd===ini)S.alugEd=null;
+      else{const p=planoDe(S.cfg,ini);S.alugEd=ini;S.alugV=p.ajustado&&p.aluguel===0?'0':inp(p.aluguel)}
+      render(true);const el=$('#a_valor');if(el){el.focus();try{el.select()}catch(err){}}}
     else if(b.dataset.pd!=null){const p=S.per;if(p&&!p.fila){p.off[b.dataset.pd]=!p.off[b.dataset.pd];render(true)}}
     else if(b.dataset.sug!=null){const dr=getDraft();dr.v.g_nome=b.dataset.sug;dr.dirty=true;saveDraftLS();const el=$('#g_nome');if(el)el.value=b.dataset.sug;const gv=$('#g_valor');if(gv)gv.focus()}
     else if(b.dataset.rm!=null){const dr=syncDraft();dr.gastos.splice(Number(b.dataset.rm),1);dr.dirty=true;saveDraftLS();render(true)}
+    else if(b.dataset.sugm!=null){const s=SUG_MANUT.filter(x=>x[0]===b.dataset.sugm)[0];
+      if(s){for(const k of ['cada','feito']){const el=$('#m_'+k);if(el)S.mnt[k]=el.value}
+        S.mnt.nome=s[0];if(!String(S.mnt.cada).trim())S.mnt.cada=inp(s[1]);clearErr();render(true);const el=$('#m_cada');if(el){el.focus();try{el.select()}catch(err){}}}}
+    else if(b.dataset.mntok!=null){const i=Number(b.dataset.mntok),odo=odoAgora();
+      if(!(odo>0)){fail('odo','Informe primeiro o hodômetro do carro.');return}
+      if(S.mntOk!==i){S.mntOk=i;S.mntDel=-1;clearErr();render(true);return}
+      const base=normCfg(S.cfg),lista=(base.manut||[]).map((m,k)=>k===i?Object.assign({},m,{feitoKm:odo}):m);
+      S.mntOk=-1;b.disabled=true;await saveCfg(Object.assign({},base,{manut:lista}));render(true)}
+    else if(b.dataset.mntrm!=null){const i=Number(b.dataset.mntrm);
+      if(S.mntDel!==i){S.mntDel=i;S.mntOk=-1;clearErr();render(true);return}
+      const base=normCfg(S.cfg),lista=(base.manut||[]).filter((m,k)=>k!==i);
+      S.mntDel=-1;b.disabled=true;await saveCfg(Object.assign({},base,{manut:lista}));render(true)}
     else if(b.dataset.rmplano!=null){const c=S.cfg,planos=(c.planos||[]).filter((p,i)=>i!==Number(b.dataset.rmplano));b.disabled=true;await saveCfg(Object.assign({},c,{planos:planos}));render(true)}
     else if(b.dataset.rmfonte!=null){const c=normCfg(S.cfg),fontes=(c.fontes||[]).filter((p,i)=>i!==Number(b.dataset.rmfonte));b.disabled=true;await saveCfg(Object.assign({},c,{fontes:fontes}));render(true)}
     else if(A[b.id])await A[b.id](b);
   }catch(err){S.err={at:'top',msg:'Não foi possível salvar agora. Tente de novo em instantes.'};render(true);window.scrollTo(0,0)}
 });
+// cópia na nuvem que ficou por enviar: tenta de novo quando a internet volta ou o app volta para a frente
+if(podeNuvem){
+  const tenta=()=>{const nv=nvCfg();if(!useLocal||!nv||nv.conflito||navigator.onLine===false)return;
+    if(nv.pend){if(!nv.erroSt||nv.erroSt>=500)nvEnviar(false)}
+    else if(Date.now()-(NV.visto||0)>6e5)nvConferir()}; // no máximo uma conferência a cada 10 minutos
+  window.addEventListener('online',tenta);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tenta()});
+}
 render();boot();
 })();
 </script>
