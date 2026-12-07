@@ -118,6 +118,20 @@ eq('operacao: com caucao', c.resultadoOperacao(Object.assign({}, cfg, { invest: 
 const op0 = c.resultadoOperacao(cfg, ck.v, {}, '2026-11-27'); eq('operacao vazia: saldo', op0.saldo, 0); eq('operacao vazia: inicio', op0.inicio, null);
 eq('operacao: soma das semanas', op2.semanas.reduce((a, s) => a + s.lucro, 0), op2.saldo);
 
+// ocorrências: dia parado (manutenção) e dia com rendimento menor (imprevisto)
+const Do = c.derivar({
+  '2026-12-01': { uber: 300, n99: 100, km: 200, horas: 10, gastos: [] },
+  '2026-12-02': { oc: { tipo: 'Manutenção', parado: true, nota: 'Troca de embreagem' }, gastos: [{ nome: 'Guincho', valor: 150 }] },
+  '2026-12-03': { uber: 200, n99: 0, km: 120, horas: 6, oc: { tipo: 'Imprevisto', parado: false, horas: 3, nota: 'Pneu furado' }, gastos: [] },
+});
+eq('dia parado nao e dia trabalhado', Do['2026-12-02'].ativo, false); eq('dia parado marcado', Do['2026-12-02'].parado, true); eq('dia parcial e trabalhado', Do['2026-12-03'].ativo, true);
+const wo = c.resultadoSemana(cfg, ck.v, Do, '2026-11-30');
+eq('semana: dias trabalhados sem o parado', wo.n, 2); eq('semana: parados', wo.parados, 1); eq('semana: ocorrencias', wo.ocs, 2); eq('semana: despesa do dia parado conta', wo.desp, 150);
+const mo = c.resultadoMes(cfg, ck.v, Do, 2026, 12, '2026-12-07');
+eq('mes: ocorrencias listadas', mo.ocorrencias.length, 2); eq('mes: faturamento medio por dia trabalhado', mo.fatDia, 300); eq('mes: perda estimada', mo.perda, 300 + 3 * (600 / 16));
+eq('melhor dia ignora o parado', c.porDiaDaSemana(cfg, ck.v, Do)[3].n, 0); eq('operacao: parados', c.resultadoOperacao(cfg, ck.v, Do, '2026-12-07').parados, 1);
+eq('dia sem ocorrencia', c.derivar({ '2026-12-01': { uber: 1 } })['2026-12-01'].oc, null);
+
 console.log(fails ? fails + ' FALHAS' : 'TODAS AS CONTAS CONFEREM');
 
 // harness para o navegador: página + armazenamento e leitura de imagem simulados

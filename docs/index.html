@@ -7,232 +7,296 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Volante">
-<meta name="theme-color" content="#0B1220">
+<meta name="theme-color" content="#0A1628">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Caixa do Volante</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
-/* Painel de bordo: faixa de instrumentos fixa no topo, bloco de destaque colorido abrindo cada aba, seções de borda a borda no telefone e abas com ícones embaixo. Tudo em rem, para crescer junto com a largura da tela. */
+/* Painel de banco: barra de saldo de vidro fixa no topo, um cartão escuro com brilho abrindo cada aba, cartões claros elevados para as seções e barra de abas flutuante. Medidas em rem, para crescer com a largura da tela. */
 :root{
-  --bg:#E9EEF6; --surface:#FFFFFF; --sunk:#F2F5FA; --ink:#0F172A; --muted:#475569; --line:#D6DEEA; --ctl:#8391A7;
-  --primary:#1E40AF; --on-primary:#FFFFFF; --link:#1E40AF; --blue-bg:#DBE7FE;
-  --tile:#0F172A; --on-tile:#FFFFFF;
-  --good:#047857; --warn:#B45309; --bad:#B91C1C;
-  --good-bg:#DCFCE7; --warn-bg:#FEF3C7; --bad-bg:#FEE2E2;
-  --hero-a:#1E3A8A; --hero-b:#2563EB; --on-hero:#FFFFFF; --hero-ring:rgba(255,255,255,.08); --hero-pill:rgba(0,0,0,.22);
-  --hg-a:#065F46; --hg-b:#047857; --hw-a:#92400E; --hw-b:#B45309; --hb-a:#991B1B; --hb-b:#B91C1C;
-  --g-track:rgba(255,255,255,.24); --g-fill:#FFFFFF; --g-exc:#FDBA74; --g-mark:#FDE68A;
-  --cta-shadow:0 .4rem 1rem rgba(30,64,175,.28); --shadow:0 1px 2px rgba(15,23,42,.05),0 .6rem 1.6rem rgba(15,23,42,.07);
-  --display:"Barlow Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
-  --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bg:#F3F5F9; --bg-glow:rgba(30,58,138,.08);
+  --surface:#FFFFFF; --surface2:#F8FAFC; --sunk:#EEF1F6;
+  --ink:#020617; --muted:#475569; --line:#E2E8F0; --ctl:#7C8AA0;
+  --accent:#1E3A8A; --accent-t:#1E3A8A; --accent-soft:#E4EAF8; --ring:rgba(30,58,138,.22);
+  --cta-a:#A16207; --cta-b:#854D0E; --cta-line:#6F3F0A; --on-accent:#FFFFFF; --cta-ts:rgba(60,30,0,.40); --cta-press:rgba(60,30,0,.40);
+  --sel-a:#24449C; --sel-b:#1E3A8A; --sel-line:#172E6E; --on-sel:#FFFFFF;
+  --good:#0B7A55; --warn:#B45309; --bad:#B91C1C;
+  --good-bg:#E3F5EC; --warn-bg:#FFEDD5; --bad-bg:#FBE6E6;
+  --hero-a:#0F172A; --hero-b:#16224A; --hero-c:#1E3A8A; --on-hero:#F8FAFC; --hero-muted:#B9C5DB;
+  --hero-line:rgba(255,255,255,.12); --hero-pill:rgba(255,255,255,.07); --hero-sheen:rgba(255,255,255,.10); --gold:#D9B45F;
+  --h-good:#5FE0A8; --h-warn:#FDBA74; --h-bad:#FF9A9A;
+  --g-track:rgba(255,255,255,.14); --g-fill:#F8FAFC; --g-exc:#FF9A9A; --g-mark:#D9B45F;
+  --hi:inset 0 1px 0 rgba(255,255,255,.95);
+  --hi-cta:inset 0 1px 0 rgba(255,236,190,.55),inset 0 -1px 0 rgba(0,0,0,.22);
+  --gloss:rgba(255,255,255,.22);
+  --e1:0 1px 0 rgba(15,23,42,.04),0 2px 6px rgba(15,23,42,.06),0 12px 22px -12px rgba(15,23,42,.22);
+  --e2:0 1px 0 rgba(15,23,42,.10),0 4px 10px rgba(15,23,42,.10),0 16px 28px -12px rgba(15,23,42,.34);
+  --e-btn:0 1px 0 rgba(15,23,42,.06),0 3px 7px -1px rgba(15,23,42,.16);
+  --e-cta:0 1px 0 rgba(70,40,0,.45),0 8px 16px -6px rgba(161,98,7,.60);
+  --e-in:inset 0 1px 2px rgba(15,23,42,.08);
+  --e-press:inset 0 2px 4px rgba(15,23,42,.16);
+  --display:"IBM Plex Sans Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#0B1220; --surface:#172033; --sunk:#0F1829; --ink:#F1F5F9; --muted:#9FB0C6; --line:#27344B; --ctl:#5B6B88;
-  --primary:#2563EB; --on-primary:#FFFFFF; --link:#8AB4FF; --blue-bg:#1B2B52;
-  --tile:#22304A; --on-tile:#FFFFFF;
-  --good:#34D399; --warn:#FBBF24; --bad:#F87171;
-  --good-bg:#0F3A2C; --warn-bg:#40300B; --bad-bg:#451A1C;
-  --cta-shadow:0 .4rem 1rem rgba(0,0,0,.35); --shadow:0 1px 2px rgba(0,0,0,.4),0 .6rem 1.6rem rgba(0,0,0,.28); color-scheme:dark } }
+  --bg:#060A14; --bg-glow:rgba(59,91,181,.22);
+  --surface:#121A2B; --surface2:#0E1524; --sunk:#0A101D;
+  --ink:#F1F5F9; --muted:#94A3B8; --line:#1F2A3F; --ctl:#52617C;
+  --accent:#3B5BB5; --accent-t:#93B4FF; --accent-soft:#15213F; --ring:rgba(147,180,255,.30);
+  --cta-a:#E0B251; --cta-b:#B8861F; --cta-line:#8E6512; --on-accent:#1B1404; --cta-ts:rgba(255,240,200,.40); --cta-press:rgba(60,30,0,.45);
+  --sel-a:#2F52B4; --sel-b:#24449C; --sel-line:#3B5BB5; --on-sel:#FFFFFF;
+  --good:#4ED3A0; --warn:#FDBA74; --bad:#FF8A8A;
+  --good-bg:#0E2F25; --warn-bg:#3A1E0A; --bad-bg:#3A1719;
+  --hero-a:#0B1226; --hero-b:#15224C; --hero-c:#23449C;
+  --hi:inset 0 1px 0 rgba(255,255,255,.07);
+  --hi-cta:inset 0 1px 0 rgba(255,246,220,.55),inset 0 -1px 0 rgba(0,0,0,.25);
+  --gloss:rgba(255,255,255,.26);
+  --e1:0 1px 0 rgba(0,0,0,.45),0 6px 14px -4px rgba(0,0,0,.55);
+  --e2:0 1px 0 rgba(0,0,0,.55),0 10px 24px -6px rgba(0,0,0,.75);
+  --e-btn:0 1px 0 rgba(0,0,0,.50),0 4px 9px -3px rgba(0,0,0,.60);
+  --e-cta:0 1px 0 rgba(0,0,0,.55),0 8px 18px -6px rgba(224,178,81,.40);
+  --e-in:inset 0 1px 2px rgba(0,0,0,.45);
+  --e-press:inset 0 2px 5px rgba(0,0,0,.55);
+  color-scheme:dark } }
 :root[data-theme="dark"]{
-  --bg:#0B1220; --surface:#172033; --sunk:#0F1829; --ink:#F1F5F9; --muted:#9FB0C6; --line:#27344B; --ctl:#5B6B88;
-  --primary:#2563EB; --on-primary:#FFFFFF; --link:#8AB4FF; --blue-bg:#1B2B52;
-  --tile:#22304A; --on-tile:#FFFFFF;
-  --good:#34D399; --warn:#FBBF24; --bad:#F87171;
-  --good-bg:#0F3A2C; --warn-bg:#40300B; --bad-bg:#451A1C;
-  --cta-shadow:0 .4rem 1rem rgba(0,0,0,.35); --shadow:0 1px 2px rgba(0,0,0,.4),0 .6rem 1.6rem rgba(0,0,0,.28); color-scheme:dark }
+  --bg:#060A14; --bg-glow:rgba(59,91,181,.22);
+  --surface:#121A2B; --surface2:#0E1524; --sunk:#0A101D;
+  --ink:#F1F5F9; --muted:#94A3B8; --line:#1F2A3F; --ctl:#52617C;
+  --accent:#3B5BB5; --accent-t:#93B4FF; --accent-soft:#15213F; --ring:rgba(147,180,255,.30);
+  --cta-a:#E0B251; --cta-b:#B8861F; --cta-line:#8E6512; --on-accent:#1B1404; --cta-ts:rgba(255,240,200,.40); --cta-press:rgba(60,30,0,.45);
+  --sel-a:#2F52B4; --sel-b:#24449C; --sel-line:#3B5BB5; --on-sel:#FFFFFF;
+  --good:#4ED3A0; --warn:#FDBA74; --bad:#FF8A8A;
+  --good-bg:#0E2F25; --warn-bg:#3A1E0A; --bad-bg:#3A1719;
+  --hero-a:#0B1226; --hero-b:#15224C; --hero-c:#23449C;
+  --hi:inset 0 1px 0 rgba(255,255,255,.07);
+  --hi-cta:inset 0 1px 0 rgba(255,246,220,.55),inset 0 -1px 0 rgba(0,0,0,.25);
+  --gloss:rgba(255,255,255,.26);
+  --e1:0 1px 0 rgba(0,0,0,.45),0 6px 14px -4px rgba(0,0,0,.55);
+  --e2:0 1px 0 rgba(0,0,0,.55),0 10px 24px -6px rgba(0,0,0,.75);
+  --e-btn:0 1px 0 rgba(0,0,0,.50),0 4px 9px -3px rgba(0,0,0,.60);
+  --e-cta:0 1px 0 rgba(0,0,0,.55),0 8px 18px -6px rgba(224,178,81,.40);
+  --e-in:inset 0 1px 2px rgba(0,0,0,.45);
+  --e-press:inset 0 2px 5px rgba(0,0,0,.55);
+  color-scheme:dark }
 
 *{box-sizing:border-box}
-html{font-size:clamp(16px,4.5vw,19px);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-block:6.5rem}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.5;padding-block:0 6.6rem;touch-action:manipulation}
+html{font-size:clamp(16px,4.3vw,18px);-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-block:6.5rem}
+body{background:var(--bg);background-image:radial-gradient(130% 26rem at 50% -6rem,var(--bg-glow),transparent 70%);background-repeat:no-repeat;color:var(--ink);
+  font-family:var(--body);font-size:1rem;line-height:1.5;padding-block:0 7.4rem;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
 h1,h2,h3{margin:0;text-wrap:balance}
-h2{font-family:var(--display);font-weight:600;font-size:1.55rem;line-height:1.1;letter-spacing:.015em;text-transform:uppercase}
-h3{font-size:.8rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+h2{font-family:var(--body);font-weight:600;font-size:1.2rem;line-height:1.2;letter-spacing:-.012em}
+h3{font-size:.76rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .num{font-family:var(--display);font-variant-numeric:tabular-nums}
 .muted{color:var(--muted)}
-.small{font-size:.92rem}
-.ic{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.ic.big{width:2.3rem;height:2.3rem;color:var(--link)}
+.small{font-size:.9rem}
+.ic{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.big{width:2.2rem;height:2.2rem;color:var(--accent-t)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
 
-/* faixa de instrumentos */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.top-in{max-width:38rem;margin:0 auto;padding-block:.55rem;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
-  display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
-.tile{background:var(--tile);color:var(--on-tile);border-radius:.95rem;padding:.4rem .85rem .5rem;min-width:0;display:flex;flex-direction:column}
-.tile .tl{font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;font-weight:600;opacity:.8}
-.tile .tv{font-family:var(--display);font-weight:700;font-size:2rem;line-height:1.05;font-variant-numeric:tabular-nums}
+/* barra de saldo */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 80%,transparent);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}
+.top-in{max-width:36rem;margin:0 auto;padding-block:.55rem;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:.55rem;align-items:stretch}
+button.bal{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;text-align:left;padding:.45rem .85rem .5rem;border-radius:1.05rem;min-height:0;font-weight:400;
+  position:relative;overflow:hidden;color:var(--on-hero);border:1px solid var(--hero-line);
+  background:radial-gradient(120% 120% at 100% 0%,var(--hero-c),transparent 60%),linear-gradient(155deg,var(--hero-b),var(--hero-a));box-shadow:var(--e-btn),inset 0 1px 0 var(--hero-line)}
+button.bal::before{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 40%,var(--hero-sheen) 50%,transparent 60%);pointer-events:none}
+.bal-l{font-size:.78rem;font-weight:500;color:var(--hero-muted);line-height:1.4;white-space:nowrap}
+.bal-v{font-family:var(--display);font-weight:700;font-size:1.7rem;line-height:1.08;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bal-v.pos{color:var(--h-good)} .bal-v.neg{color:var(--h-bad)}
+.mins{display:flex;flex-direction:column;justify-content:space-between;gap:.3rem;min-width:0}
+.min{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;padding:.3rem .7rem;border-radius:.75rem;min-width:0;
+  background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--line);box-shadow:var(--hi)}
+.min span{font-size:.8rem;color:var(--muted);font-weight:500;white-space:nowrap}
+.min b{font-family:var(--display);font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .top-note{grid-column:1/-1;font-size:.95rem;color:var(--muted);display:flex;gap:.5rem;align-items:flex-start}
-.top-in.t3{grid-template-columns:1.2fr 1fr 1fr;gap:.45rem}
-.t3 .tile{padding:.4rem .6rem .45rem}
-.t3 .tile .tl{font-size:.7rem;letter-spacing:.05em}
-.t3 .tile .tv{font-size:1.6rem}
-button.tile{border:0;min-height:0;align-items:flex-start;justify-content:center;gap:0;text-align:left;font-size:1rem;font-weight:400;line-height:1.5;box-shadow:none}
-.tile.pos{background:var(--hg-b);color:var(--on-hero)} .tile.neg{background:var(--hb-b);color:var(--on-hero)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:.3rem;background:var(--sunk);border:1px solid var(--line);border-radius:1.05rem;padding:.25rem}
-.seg button{border:0;background:transparent;min-height:2.9rem;border-radius:.85rem;color:var(--muted)}
-.seg button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
-#statusNote{max-width:36rem;margin:.6rem auto 0;width:calc(100% - 32px)}
+#statusNote{max-width:34rem;margin:.7rem auto 0;width:calc(100% - 32px)}
 
-#view{display:flex;flex-direction:column;gap:.6rem;max-width:38rem;margin:0 auto}
-.card{background:var(--surface);border-block:1px solid var(--line);padding-block:1.1rem 1.25rem;
-  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:.9rem}
-.sh{display:flex;align-items:center;gap:.65rem}
-.badge{width:2.35rem;height:2.35rem;border-radius:.8rem;display:grid;place-items:center;flex:none;background:var(--blue-bg);color:var(--link)}
-.badge .ic{width:1.35rem;height:1.35rem}
-.badge.g{background:var(--good-bg);color:var(--good)} .badge.a{background:var(--warn-bg);color:var(--warn)} .badge.r{background:var(--bad-bg);color:var(--bad)}
+#view{display:flex;flex-direction:column;gap:.85rem;max-width:36rem;margin:0 auto;padding-top:.85rem;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.card{background:linear-gradient(180deg,var(--surface),var(--surface2));border:1px solid var(--line);border-radius:1.35rem;padding:1.1rem 1.05rem 1.2rem;
+  box-shadow:var(--e1),var(--hi);display:flex;flex-direction:column;gap:.95rem;min-width:0}
+.sh{display:flex;align-items:center;gap:.7rem}
+.badge{width:2.3rem;height:2.3rem;border-radius:.8rem;display:grid;place-items:center;flex:none;color:var(--accent-t);
+  background:linear-gradient(180deg,var(--surface),var(--sunk));border:1px solid var(--line);box-shadow:var(--e-btn),var(--hi)}
+.badge .ic{width:1.3rem;height:1.3rem}
+.badge.g{color:var(--good)} .badge.a{color:var(--warn)} .badge.r{color:var(--bad)}
 
-/* bloco de destaque */
-.hero{background:linear-gradient(135deg,var(--hero-a),var(--hero-b));color:var(--on-hero);padding-block:1.25rem 1.4rem;
-  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
-  display:flex;flex-direction:column;gap:.7rem;position:relative;overflow:hidden;isolation:isolate}
-.hero::after{content:"";position:absolute;right:-4.2rem;top:-4.8rem;width:13.5rem;height:13.5rem;border-radius:50%;border:2rem solid var(--hero-ring);z-index:-1}
-.hero.good{--hero-a:var(--hg-a);--hero-b:var(--hg-b)} .hero.warn{--hero-a:var(--hw-a);--hero-b:var(--hw-b)} .hero.bad{--hero-a:var(--hb-a);--hero-b:var(--hb-b)}
-.hl{font-size:.84rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;opacity:.9}
-.hv{font-family:var(--display);font-weight:700;font-size:3.4rem;line-height:.95;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.hv.md{font-size:2.6rem;display:block} .hv.sm{font-size:2.2rem;line-height:1.05}
-.hs{font-size:1rem;opacity:.96}
+/* cartão de destaque: escuro, com faixa de brilho e filete dourado */
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:1.5rem;padding:1.3rem 1.15rem 1.35rem;color:var(--on-hero);border:1px solid var(--hero-line);
+  background:radial-gradient(120% 95% at 100% 0%,var(--hero-c),transparent 58%),linear-gradient(155deg,var(--hero-b),var(--hero-a) 72%);
+  box-shadow:var(--e2),inset 0 1px 0 var(--hero-line);display:flex;flex-direction:column;gap:.7rem}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(112deg,transparent 36%,var(--hero-sheen) 46%,transparent 58%)}
+.hero::after{content:"";position:absolute;left:1.4rem;right:1.4rem;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.hl{font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;font-weight:600;color:var(--hero-muted);display:flex;align-items:center;gap:.5rem}
+.hero.good .hl::before,.hero.warn .hl::before,.hero.bad .hl::before{content:"";width:.5rem;height:.5rem;border-radius:50%;flex:none;background:var(--h-good);box-shadow:0 0 0 3px var(--hero-pill)}
+.hero.warn .hl::before{background:var(--h-warn)} .hero.bad .hl::before{background:var(--h-bad)}
+.hv{font-family:var(--display);font-weight:700;font-size:3.1rem;line-height:1;letter-spacing:-.005em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hero.good .hv{color:var(--h-good)} .hero.warn .hv{color:var(--h-warn)} .hero.bad .hv{color:var(--h-bad)}
+.hv.md{font-size:2.45rem;display:block} .hv.sm{font-size:2rem;line-height:1.08}
+.hs{font-size:.97rem;color:var(--hero-muted)}
+.hs strong{color:var(--on-hero);font-weight:600}
 .h2col{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
-.pills{display:flex;flex-wrap:wrap;gap:.45rem}
-.pillh{background:var(--hero-pill);border-radius:999px;padding:.28rem .8rem;font-size:.95rem;font-weight:500}
-.pillh b{font-family:var(--display);font-size:1.2rem;font-weight:600;font-variant-numeric:tabular-nums}
-.gauge{width:100%;max-width:23rem;align-self:center;display:block}
-.gauge .gv{font-family:var(--display);font-weight:700;font-size:46px}
-.gauge .gs{font-family:var(--body);font-weight:500;font-size:13px}
-.hprog{height:.7rem;border-radius:.35rem;background:var(--g-track);overflow:hidden}
-.hprog > i{display:block;height:100%;background:var(--g-fill);border-radius:.35rem}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.65rem .9rem;border-top:1px solid var(--hero-line);padding-top:.8rem;margin-top:.1rem}
+.stat{min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+.stat span{display:block;font-size:.8rem;color:var(--hero-muted);line-height:1.3}
+.stat b{display:block;font-family:var(--display);font-size:1.38rem;font-weight:600;color:var(--on-hero);font-variant-numeric:tabular-nums;line-height:1.2}
+.gauge{width:100%;max-width:21rem;align-self:center;display:block}
+.gauge .gv{font-family:var(--display);font-weight:700;font-size:44px}
+.gauge .gs{font-family:var(--body);font-weight:500;font-size:12.5px;opacity:.8}
+.hprog{height:.6rem;border-radius:.3rem;background:var(--g-track);overflow:hidden}
+.hprog > i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--g-fill));border-radius:.3rem}
 
 /* campos */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.85rem .7rem}
-.field{display:flex;flex-direction:column;gap:.3rem;min-width:0}
-.field label{font-size:.92rem;color:var(--muted);font-weight:500}
-.inwrap{position:relative}
-.field input,.field select{width:100%;font-family:var(--display);font-weight:600;font-size:1.55rem;font-variant-numeric:tabular-nums;line-height:1.2;
-  color:var(--ink);background:var(--sunk);border:1.5px solid var(--ctl);border-radius:.85rem;padding:.5rem .8rem;min-height:3.45rem}
-.field input.txt,.field select{font-family:var(--body);font-size:1.12rem}
-.field input::placeholder{color:var(--muted);opacity:.75;font-weight:500}
-.inwrap .unit{position:absolute;top:50%;transform:translateY(-50%);right:.85rem;font-size:.98rem;font-weight:600;color:var(--muted);pointer-events:none}
-.inwrap.pre .unit{left:.85rem;right:auto}
-.inwrap.pre input{padding-left:2.75rem}
-.inwrap.suf input{padding-right:2.6rem}
-.inwrap.suf.w input{padding-right:3.9rem}
-.field input:focus-visible,.field select:focus-visible,button:focus-visible,.filebtn:focus-within{outline:3px solid var(--link);outline-offset:2px}
-.hint{font-size:.84rem;color:var(--muted)}
-.hint.big{font-size:.97rem}
-.daterow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.55rem;align-items:center}
-.daterow input{min-width:0;font-size:1.4rem;padding-inline:.6rem}
 .grid1{display:grid;gap:.85rem}
-.navt{font-size:1.5rem;text-align:center}
+.field{display:flex;flex-direction:column;gap:.32rem;min-width:0}
+.field label{font-size:.88rem;color:var(--muted);font-weight:500}
+.inwrap{position:relative}
+.field input,.field select,textarea{width:100%;font-family:var(--display);font-weight:600;font-size:1.42rem;font-variant-numeric:tabular-nums;line-height:1.2;
+  color:var(--ink);background:var(--sunk);border:1px solid var(--ctl);border-radius:.9rem;padding:.5rem .8rem;min-height:3.3rem;box-shadow:var(--e-in);
+  transition:border-color .12s ease,box-shadow .12s ease}
+.field input.txt,.field select,textarea{font-family:var(--body);font-weight:500;font-size:1.05rem}
+textarea{min-height:13rem;line-height:1.45;padding:.7rem .8rem;display:block}
+textarea.short{min-height:5.6rem}
+.field input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75;font-weight:400}
+.field input:focus,.field select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--ring),var(--e-in);outline:none}
+.inwrap .unit{position:absolute;top:50%;transform:translateY(-50%);right:.8rem;font-size:.92rem;font-weight:600;color:var(--muted);pointer-events:none}
+.inwrap.pre .unit{left:.8rem;right:auto}
+.inwrap.pre input{padding-left:2.55rem}
+.inwrap.suf input{padding-right:2.4rem}
+.inwrap.suf.w input{padding-right:3.6rem}
+button:focus-visible,.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:.82rem;color:var(--muted)}
+.hint strong{color:var(--ink);font-weight:600}
+.hint.big{font-size:.95rem}
+.daterow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.55rem;align-items:center}
+.daterow input{min-width:0;font-size:1.3rem;padding-inline:.6rem}
+.navt{font-size:1.25rem;text-align:center;font-family:var(--display);font-weight:600;letter-spacing:0}
 
-/* botões */
-button,.filebtn{font:inherit;font-weight:600;font-size:1.06rem;cursor:pointer;border-radius:.95rem;border:1.5px solid var(--ctl);background:var(--surface);color:var(--ink);
-  padding:.6rem 1rem;min-height:3.35rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;text-align:center;
-  transition:transform .12s ease,opacity .12s ease,background-color .12s ease;-webkit-tap-highlight-color:transparent}
-button:active:not(:disabled){transform:scale(.98);opacity:.9}
+/* botões: relevo, sombra e brilho na borda de cima */
+button,.filebtn{font:inherit;font-weight:600;font-size:1.02rem;cursor:pointer;border-radius:1rem;border:1px solid var(--line);color:var(--ink);
+  background:linear-gradient(180deg,var(--surface),var(--sunk));box-shadow:var(--e-btn),var(--hi);
+  padding:.6rem 1rem;min-height:3.25rem;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;text-align:center;
+  transition:transform .12s ease,box-shadow .12s ease,opacity .12s ease;-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled){transform:translateY(1px);box-shadow:var(--e-press)}
 button:disabled{opacity:.45;cursor:default}
-button.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary);font-size:1.2rem;min-height:3.7rem;box-shadow:var(--cta-shadow)}
+button.primary{position:relative;overflow:hidden;color:var(--on-accent);border-color:var(--cta-line);background:linear-gradient(180deg,var(--cta-a),var(--cta-b));
+  box-shadow:var(--e-cta),var(--hi-cta);font-size:1.12rem;min-height:3.6rem;text-shadow:0 1px 0 var(--cta-ts)}
+button.primary::before{content:"";position:absolute;inset:0 0 52% 0;background:linear-gradient(180deg,var(--gloss),transparent);pointer-events:none}
+button.primary:active:not(:disabled){box-shadow:var(--hi-cta),inset 0 3px 8px var(--cta-press)}
 button.danger{color:var(--bad)}
-button.sq{width:3.45rem;min-width:3.45rem;padding:0}
-button.linkbtn{border:0;background:transparent;color:var(--link);padding:.35rem 0;min-height:2.8rem;justify-content:flex-start;align-self:flex-start;text-align:left}
-.filebtn{width:100%;border-style:dashed;border-color:var(--link);color:var(--link);margin-bottom:.4rem}
+button.sq{width:3.3rem;min-width:3.3rem;padding:0}
+button.linkbtn{border:0;background:transparent;box-shadow:none;color:var(--accent-t);padding:.35rem 0;min-height:2.8rem;justify-content:flex-start;align-self:flex-start;text-align:left}
+button.linkbtn:active:not(:disabled){box-shadow:none;opacity:.7}
+.filebtn{width:100%;border-style:dashed;border-color:var(--accent-t);color:var(--accent-t);margin-bottom:.4rem}
 .filebtn.off{opacity:.6;pointer-events:none}
 .btnrow{display:flex;gap:.6rem;flex-wrap:wrap}
 .btnrow > button{flex:1 1 9rem}
 .stack{display:flex;flex-direction:column;gap:.6rem}
 .stack.tight{gap:.1rem}
-.tagdia{display:inline-flex;align-items:center;min-height:2.2rem;padding:.2rem .8rem;border-radius:999px;background:var(--sunk);border:1px solid var(--line);font-size:.95rem;font-weight:500}
-.hist button{align-items:center}
-.hist button .d{display:flex;flex-direction:column;gap:.05rem}
-.hist button .d b{font-weight:600;font-size:1.06rem}
-.hist button .n .ic{display:block}
-textarea.short{min-height:6.5rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;background:var(--sunk);border:1px solid var(--line);border-radius:1.05rem;padding:.25rem;box-shadow:var(--e-in)}
+.seg button{border:0;background:transparent;box-shadow:none;min-height:2.8rem;border-radius:.82rem;color:var(--muted);font-size:.95rem;padding:.4rem .4rem}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,var(--surface),var(--surface2));color:var(--ink);box-shadow:var(--e-btn),var(--hi)}
 
 /* avisos */
-.err,.ok{display:flex;gap:.55rem;align-items:flex-start;border-radius:.85rem;padding:.65rem .85rem;font-weight:600;font-size:1rem}
-.err{background:var(--bad-bg);color:var(--bad)} .ok{background:var(--good-bg);color:var(--good)}
-.err .ic,.ok .ic,.verdict .ic{margin-top:.12em}
-.note{background:var(--warn-bg);color:var(--ink);border-radius:.85rem;padding:.7rem .85rem;font-size:.97rem}
-.verdict{display:flex;gap:.6rem;align-items:flex-start;border-radius:.9rem;padding:.8rem .9rem;font-size:1.03rem}
-.verdict.good{background:var(--good-bg);color:var(--good)} .verdict.warn{background:var(--warn-bg);color:var(--warn)} .verdict.bad{background:var(--bad-bg);color:var(--bad)}
+.err,.ok{display:flex;gap:.55rem;align-items:flex-start;border-radius:.95rem;padding:.65rem .85rem;font-weight:600;font-size:.98rem;border:1px solid transparent}
+.err{background:var(--bad-bg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 22%,transparent)}
+.ok{background:var(--good-bg);color:var(--good);border-color:color-mix(in srgb,var(--good) 22%,transparent)}
+.err .ic,.ok .ic,.verdict .ic,.ocbox .ic{margin-top:.14em}
+.note{background:var(--warn-bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 22%,transparent);border-radius:.95rem;padding:.7rem .85rem;font-size:.95rem}
+.verdict{display:flex;gap:.6rem;align-items:flex-start;border-radius:1rem;padding:.8rem .9rem;font-size:1rem;border:1px solid transparent}
+.verdict.good{background:var(--good-bg);color:var(--good);border-color:color-mix(in srgb,var(--good) 22%,transparent)}
+.verdict.warn{background:var(--warn-bg);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 22%,transparent)}
+.verdict.bad{background:var(--bad-bg);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 22%,transparent)}
 .verdict span{color:var(--ink)}
+.ocbox{display:flex;gap:.6rem;align-items:flex-start;border-radius:1rem;padding:.8rem .9rem;background:var(--warn-bg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 22%,transparent)}
+.ocbox div{color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.ocbox strong{color:var(--warn)}
+.tag{display:inline-block;font-size:.74rem;font-weight:600;border-radius:999px;padding:.04rem .55rem;margin-left:.35rem;vertical-align:middle;white-space:nowrap;
+  background:var(--warn-bg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 22%,transparent)}
 .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:.3rem;padding:1.1rem .5rem;color:var(--muted)}
-.empty strong{color:var(--ink);font-family:var(--display);font-size:1.5rem;font-weight:600;text-transform:uppercase;line-height:1.1}
+.empty strong{color:var(--ink);font-size:1.15rem;font-weight:600;line-height:1.2}
 
 /* linhas de conta */
 .rows{display:flex;flex-direction:column}
 .row{display:flex;justify-content:space-between;gap:.9rem;padding:.6rem 0;border-bottom:1px solid var(--line);align-items:baseline}
 .row:last-child{border-bottom:0}
 .row .k{color:var(--muted);min-width:0;overflow-wrap:anywhere}
-.row .v{font-family:var(--display);font-weight:600;font-size:1.4rem;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
-.row.total .k{color:var(--ink);font-weight:600;font-size:1.06rem}
-.row.total .v{font-size:1.9rem;font-weight:700}
+.row .v{font-family:var(--display);font-weight:600;font-size:1.28rem;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.row.total .k{color:var(--ink);font-weight:600;font-size:1.02rem}
+.row.total .v{font-size:1.7rem;font-weight:700}
 .pos{color:var(--good)} .neg{color:var(--bad)}
 .sumline{display:flex;justify-content:space-between;align-items:baseline;gap:.8rem;font-weight:600}
-.sumline b{font-family:var(--display);font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}
-.prog{height:.7rem;border-radius:.35rem;background:var(--sunk);border:1px solid var(--line);overflow:hidden}
+.sumline b{font-family:var(--display);font-size:1.55rem;font-weight:700;font-variant-numeric:tabular-nums}
+.prog{height:.6rem;border-radius:.3rem;background:var(--sunk);border:1px solid var(--line);overflow:hidden;box-shadow:var(--e-in)}
 .prog > i{display:block;height:100%;background:var(--good)}
 
-/* despesas e fontes */
+/* despesas, fontes e ocorrências */
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}
-button.chip{min-height:2.8rem;padding:.35rem 1rem;border-radius:999px;font-size:1rem;font-weight:500;background:var(--sunk);border-color:var(--line)}
-button.chip.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
-.gasto{display:grid;grid-template-columns:1fr auto 2.8rem;gap:.5rem;align-items:center;border-bottom:1px solid var(--line);min-height:3.1rem}
-.gasto .gn{min-width:0;overflow-wrap:anywhere;font-size:1.05rem}
-.gasto .gv{font-family:var(--display);font-weight:600;font-size:1.4rem;white-space:nowrap;font-variant-numeric:tabular-nums}
-.gasto button.rm{min-height:2.8rem;width:2.8rem;padding:0;border:0;background:transparent;color:var(--muted)}
+button.chip{min-height:2.8rem;padding:.3rem .95rem;border-radius:999px;font-size:.96rem;font-weight:500}
+button.chip.on{color:var(--on-sel);border-color:var(--sel-line);background:linear-gradient(180deg,var(--sel-a),var(--sel-b));box-shadow:var(--e-btn),inset 0 1px 0 var(--hero-line)}
+.tagdia{display:inline-flex;align-items:center;min-height:2.1rem;padding:.2rem .8rem;border-radius:999px;background:var(--sunk);border:1px solid var(--line);font-size:.92rem;font-weight:500}
+.gasto{display:grid;grid-template-columns:1fr auto 2.8rem;gap:.5rem;align-items:center;border-bottom:1px solid var(--line);min-height:3.05rem}
+.gasto .gn{min-width:0;overflow-wrap:anywhere;font-size:1.02rem}
+.gasto .gv{font-family:var(--display);font-weight:600;font-size:1.28rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gasto button.rm{min-height:2.8rem;width:2.8rem;padding:0;border:0;background:transparent;box-shadow:none;color:var(--muted)}
 .addx{display:grid;grid-template-columns:1.25fr 1fr;gap:.7rem;align-items:end}
 .addg{display:grid;grid-template-columns:1fr auto;gap:.6rem;align-items:end}
 
 .daylist button{display:grid;grid-template-columns:1fr auto auto;gap:.7rem;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);
-  border-radius:0;background:transparent;padding:.75rem 0;min-height:3.4rem;font-weight:500;font-size:1.02rem;align-items:baseline;justify-content:initial}
+  border-radius:0;background:transparent;box-shadow:none;padding:.75rem 0;min-height:3.3rem;font-weight:500;font-size:1rem;align-items:baseline;justify-content:initial}
+.daylist button:active:not(:disabled){box-shadow:none;opacity:.7}
 .daylist button:last-child{border-bottom:0}
 .daylist .d{min-width:0}
-.daylist .n{font-family:var(--display);font-weight:600;font-size:1.3rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.daylist .n{font-family:var(--display);font-weight:600;font-size:1.2rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hist button{align-items:center}
+.hist button .d{display:flex;flex-direction:column;gap:.05rem}
+.hist button .d b{font-weight:600;font-size:1.02rem}
+.hist button .n .ic{display:block}
 
 /* tabela de bolso */
 .pocket{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem;align-items:start}
 .pocket table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.pocket th{font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.pocket th{font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .pocket td,.pocket th{padding:.5rem .1rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 .pocket td:first-child,.pocket th:first-child{text-align:left}
-.pocket td:last-child{font-family:var(--display);font-weight:600;font-size:1.4rem}
+.pocket td:last-child{font-family:var(--display);font-weight:600;font-size:1.28rem}
 
 /* dias da semana e planos */
 .wk{display:grid;grid-template-columns:5rem 1fr auto;gap:.6rem;align-items:center;padding:.4rem 0}
-.wk .bar{height:.75rem;border-radius:.4rem;background:var(--sunk);border:1px solid var(--line);overflow:hidden}
-.wk .bar > i{display:block;height:100%;background:var(--primary)}
+.wk .bar{height:.6rem;border-radius:.3rem;background:var(--sunk);border:1px solid var(--line);overflow:hidden;box-shadow:var(--e-in)}
+.wk .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--sel-b),var(--sel-a))}
 .wk.few{opacity:.55}
-.wk .num{font-weight:600;font-size:1.2rem}
+.wk .num{font-weight:600;font-size:1.12rem}
 .plan{padding:.75rem 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:.25rem}
 .plan:last-child{border-bottom:0}
 .plan-top{display:flex;justify-content:space-between;gap:.7rem;align-items:baseline}
-.plan-top .pn{font-weight:600;font-size:1.08rem;min-width:0;overflow-wrap:anywhere}
-.plan-top .pv{font-weight:700;font-size:1.5rem;white-space:nowrap}
-.pill{display:inline-block;font-size:.78rem;font-weight:700;border-radius:999px;padding:.05rem .6rem;background:var(--good-bg);color:var(--good);margin-left:.4rem;vertical-align:middle}
+.plan-top .pn{font-weight:600;font-size:1.04rem;min-width:0;overflow-wrap:anywhere}
+.plan-top .pv{font-weight:700;font-size:1.4rem;white-space:nowrap}
+.pill{display:inline-block;font-size:.74rem;font-weight:600;border-radius:999px;padding:.04rem .6rem;background:var(--good-bg);color:var(--good);margin-left:.4rem;vertical-align:middle}
 
-/* abas */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);background:color-mix(in srgb,var(--surface) 90%,transparent);
-  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--line);
-  padding:.35rem max(16px, env(safe-area-inset-right,0px)) calc(.35rem + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px))}
-.tabs-in{max-width:38rem;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:.2rem}
-.tabs button{flex-direction:column;gap:.05rem;border:0;background:transparent;min-height:3.6rem;padding:.3rem .1rem;color:var(--muted);font-size:.8rem;font-weight:600;border-radius:.95rem}
-.tabs button .ic{width:1.6rem;height:1.6rem}
-.tabs button[aria-selected="true"]{color:var(--link);background:var(--blue-bg)}
-textarea{width:100%;font:1rem/1.45 var(--body);min-height:13rem;background:var(--sunk);color:var(--ink);border:1.5px solid var(--ctl);border-radius:.85rem;padding:.7rem}
+/* barra de abas flutuante */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;pointer-events:none;
+  padding:0 max(16px, env(safe-area-inset-right,0px)) calc(.6rem + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px))}
+.tabs-in{pointer-events:auto;max-width:34rem;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:.15rem;padding:.3rem;border-radius:1.45rem;
+  background:var(--surface);background:color-mix(in srgb,var(--surface) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  border:1px solid var(--line);box-shadow:var(--e2),var(--hi)}
+.tabs button{flex-direction:column;gap:.05rem;border:0;background:transparent;box-shadow:none;min-height:3.35rem;padding:.3rem .1rem;color:var(--muted);font-size:.74rem;font-weight:600;border-radius:1.15rem}
+.tabs button .ic{width:1.5rem;height:1.5rem}
+.tabs button:active:not(:disabled){box-shadow:none}
+.tabs button[aria-selected="true"]{color:var(--accent-t);background:var(--accent-soft);box-shadow:var(--hi)}
 
-@media (min-width:40rem){
-  #view{padding:1rem 16px 0;gap:1rem}
-  .card,.hero{border-radius:1.2rem}
-  .card{border:1px solid var(--line);box-shadow:var(--shadow)}
-}
-@media (prefers-reduced-motion:reduce){button,.filebtn{transition:none}button:active:not(:disabled){transform:none}}
+@media (hover:hover){button:hover:not(:disabled):not(.linkbtn),.filebtn:hover{filter:brightness(1.04)}button.linkbtn:hover{text-decoration:underline}}
+@media (prefers-reduced-motion:reduce){button,.filebtn,.field input,.field select,textarea{transition:none}button:active:not(:disabled){transform:none}}
 </style>
-<style>body::before{background:#0B1220}</style>
+<style>body::before{background:#0A1628}</style>
 </head>
 <body>
 <header class="top" id="regua"></header>
@@ -288,8 +352,11 @@ function derivar(dias){
     let desp=(d.alim||0)+(d.outros||0);for(const g of gastos)desp+=(g&&g.valor>0)?g.valor:0;
     // outras fontes de receita além de Uber e 99 (particular, outro aplicativo)
     const receitas=Array.isArray(d.receitas)?d.receitas:[];let outras=0;for(const r of receitas)outras+=(r&&r.valor>0)?r.valor:0;
+    // ocorrência do dia (manutenção, imprevisto): parado = não trabalhou; senão, rendeu menos
+    const oc=(d.oc&&typeof d.oc==='object'&&d.oc.tipo)?{tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:d.oc.horas>0?d.oc.horas:0}:null;
+    const ativo=((d.uber||0)+(d.n99||0)+outras)>0||km>0||(d.horas||0)>0; // dia com trabalho de verdade
     out[id]={uber:d.uber||0,n99:d.n99||0,outras:outras,receitas:receitas,horas:d.horas||0,abast:d.abast||0,corridas:d.corridas||0,
-      odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,kmPess:kmPess,kmTot:km+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est};
+      odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,kmPess:kmPess,kmTot:km+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est,oc:oc,parado:!!(oc&&oc.parado),ativo:ativo};
   }
   return out;
 }
@@ -353,8 +420,10 @@ function minimos(cfg,ckm){
     aprov:aprov,horasSem:horasSem,porKm:porKm,porHora:porHora,porKmOferta:porKm/aprov,porMinOferta:porHora/60/aprov,kmExtraMin:ckm+cfg.kmExced};
 }
 function somaDias(lista){
-  const s={fat:0,uber:0,n99:0,outras:0,km:0,kmPess:0,kmTot:0,horas:0,desp:0,abast:0,corridas:0,n:0};
-  for(const d of lista){s.uber+=d.uber;s.n99+=d.n99;s.outras+=d.outras||0;s.km+=d.km;s.kmPess+=d.kmPess;s.horas+=d.horas;s.desp+=d.desp;s.abast+=d.abast;s.corridas+=d.corridas;s.n++}
+  // n conta só os dias trabalhados; um dia só com ocorrência ou despesa não entra nas médias
+  const s={fat:0,uber:0,n99:0,outras:0,km:0,kmPess:0,kmTot:0,horas:0,desp:0,abast:0,corridas:0,n:0,parados:0,ocs:0};
+  for(const d of lista){s.uber+=d.uber;s.n99+=d.n99;s.outras+=d.outras||0;s.km+=d.km;s.kmPess+=d.kmPess;s.horas+=d.horas;s.desp+=d.desp;s.abast+=d.abast;s.corridas+=d.corridas;
+    if(d.ativo!==false)s.n++;if(d.parado)s.parados++;if(d.oc)s.ocs++}
   s.fat=s.uber+s.n99+s.outras;s.kmTot=s.km+s.kmPess;return s;
 }
 function resultadoDia(cfg,ckm,d,plano){
@@ -404,21 +473,25 @@ function resultadoMes(cfg,ckm,D,ano,mes,hoje){
   const lucro=s.fat-comb-combFora-s.desp-alug-custoExc;
   const diasContados=diasNoMes-(prim&&prim.indexOf(pref)===0?parseYmd(prim).getDate()-1:0);
   const proj=corridos>0?lucro/corridos*diasContados:0;
-  return Object.assign(s,{lista:lista,alug:alug,comb:comb,combFora:combFora,custoExc:custoExc,lucro:lucro,proj:proj,corridos:corridos,diasNoMes:diasNoMes,
+  // ocorrências do mês e quanto de faturamento elas custaram, pelo ritmo dos dias trabalhados
+  const ocs=lista.filter(function(d){return d.oc}).map(function(d){return {id:d.id,tipo:d.oc.tipo,parado:d.oc.parado,nota:d.oc.nota,horas:d.oc.horas}});
+  const fatDia=s.n>0?s.fat/s.n:0,rhMes=s.horas>0?s.fat/s.horas:0;let hParc=0;for(const o of ocs){if(!o.parado)hParc+=o.horas||0}
+  const perda=s.parados*fatDia+hParc*rhMes;
+  return Object.assign(s,{ocorrencias:ocs,perda:perda,fatDia:fatDia,lista:lista,alug:alug,comb:comb,combFora:combFora,custoExc:custoExc,lucro:lucro,proj:proj,corridos:corridos,diasNoMes:diasNoMes,
     rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
 }
 // saldo da operação: soma do que sobrou em cada semana do plano, da primeira semana lançada até a atual.
 // O aluguel entra inteiro no começo de cada semana, como é pago; o combustível entra pelos km rodados.
 function resultadoOperacao(cfg,ckm,D,hoje){
   let prim=null;for(const id in D){if(!prim||id<prim)prim=id}
-  const o={inicio:prim,semanas:[],fat:0,uber:0,n99:0,outras:0,comb:0,desp:0,alug:0,exc:0,km:0,horas:0,dias:0,invest:cfg.invest>0?cfg.invest:0,gasto:0,saldo:0};
+  const o={inicio:prim,semanas:[],fat:0,uber:0,n99:0,outras:0,comb:0,desp:0,alug:0,exc:0,km:0,horas:0,dias:0,parados:0,invest:cfg.invest>0?cfg.invest:0,gasto:0,saldo:0};
   if(prim){
     const sd=cfg.inicioSem||0,ultima=weekStart(hoje,sd);let w=weekStart(prim,sd),guard=0;
     while(w<=ultima&&guard<520){
       const r=resultadoSemana(cfg,ckm,D,w);
       o.semanas.push({inicio:w,lucro:r.lucro,fat:r.fat,n:r.n,km:r.kmTot});
       o.fat+=r.fat;o.uber+=r.uber;o.n99+=r.n99;o.outras+=r.outras;o.comb+=r.comb+r.combFora;o.desp+=r.desp;o.alug+=r.plano.aluguel;o.exc+=r.custoExc;
-      o.km+=r.kmTot;o.horas+=r.horas;o.dias+=r.n;
+      o.km+=r.kmTot;o.horas+=r.horas;o.dias+=r.n;o.parados+=r.parados;
       w=ymd(addDays(parseYmd(w),7));guard++;
     }
   }
@@ -436,7 +509,7 @@ function compararPlanos(cfg,ckm,K,rkm){
 }
 function porDiaDaSemana(cfg,ckm,D){
   const r=[];for(let i=0;i<7;i++)r.push({dow:i,n:0,fat:0,horas:0,lucro:0,rh:0,lucroMedio:0});
-  for(const id in D){if(D[id].est)continue; // dia vindo de rateio não diz nada sobre o dia da semana
+  for(const id in D){if(D[id].est||!D[id].ativo)continue; // rateio e dia parado não dizem nada sobre o dia da semana
     const x=r[parseYmd(id).getDay()];const res=resultadoDia(cfg,ckm,D[id],planoDe(cfg,weekStart(id,cfg.inicioSem||0)));
     x.n++;x.fat+=res.fat;x.horas+=res.horas;x.lucro+=res.lucro}
   for(const x of r){x.rh=x.horas>0?x.fat/x.horas:0;x.lucroMedio=x.n?x.lucro/x.n:0}
@@ -539,7 +612,7 @@ function avisoLocal(){
 async function boot(){
   const use=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
   const pr=lsGet('cv_precos',null);if(pr&&typeof pr==='object'){S.precos.p_e=String(pr.p_e||'');S.precos.p_g=String(pr.p_g||'')}
-  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};S.draft=dl}
+  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();S.draft=dl}
   // leitura de prints: só aparece onde esta tela pode enviar imagens ao Claude
   use('sample').then(async s=>{ if(!s)return; const lim=await s.limits().catch(()=>null);
     if(lim&&lim.images){sample=s;podeImagem=true;S.maxImg=Math.max(1,Math.min(4,lim.images.maxCount||1));S.maxBytes=lim.images.maxInputBytes||0;
@@ -585,6 +658,7 @@ function fld(id,label,val,o){o=o||{};const unit=o.unit,pre=unit==='R$';
     `${unit?`<span class="unit">${esc(unit)}</span>`:''}</div>${o.hint?`<div class="hint">${esc(o.hint)}</div>`:''}</div>`}
 const money=(id,label,val,o)=>fld(id,label,val,Object.assign({unit:'R$'},o||{}));
 function verdict(cls,forte,resto){return `<div class="verdict ${cls}">${ic(cls==='good'?'check':cls==='warn'?'alert':'x')}<div><strong>${forte}</strong>${resto?' <span>'+resto+'</span>':''}</div></div>`}
+function stat(rotulo,valor){return `<div class="stat"><span>${rotulo}</span><b>${valor}</b></div>`} // célula de número no cartão de destaque (textos já escapados)
 function vazio(titulo,texto,icon){return `<div class="empty">${ic(icon||'info','big')}<strong>${esc(titulo)}</strong><span>${esc(texto)}</span></div>`}
 function semPlano(){return `<section class="card">${vazio('Falta o seu plano','Preencha aluguel, limite de km e combustível na aba Plano para ver os resultados.','sliders')}</section>`}
 function navRow(prevId,nextId,titulo,travaProx){return `<section class="card"><div class="daterow"><button class="sq" id="${prevId}" aria-label="Anterior">${ic('left')}</button><h2 class="navt">${esc(titulo)}</h2><button class="sq" id="${nextId}" aria-label="Próximo"${travaProx?' disabled':''}>${ic('right')}</button></div></section>`}
@@ -599,12 +673,12 @@ function avisoSemanaIncompleta(){
 function renderRegua(){
   const el=$('#regua');
   if(!cfgOk(S.cfg)){el.innerHTML=`<div class="top-in"><div class="top-note">${ic('info')}<span>Preencha a aba Plano para ver o mínimo por km e por hora que você pode aceitar.</span></div></div>`;return}
-  const x=ctx(),m=x.m,op=resultadoOperacao(x.c,x.ck.v,S.D,hojeStr());
-  // valores compridos encolhem para caber no mostrador
-  const tv=s=>`<span class="tv"${s.length>=11?' style="font-size:1.12rem"':s.length>=9?' style="font-size:1.32rem"':''}>${esc(s)}</span>`;
-  el.innerHTML=`<div class="top-in t3"><button class="tile ${op.saldo>=0?'pos':'neg'}" id="b_saldo" aria-label="Saldo da operação: ${esc(brl(op.saldo))}. Abrir detalhes"><span class="tl">Saldo</span>${tv(brl0(op.saldo))}</button>
-    <div class="tile"><span class="tl">Mín./km</span>${tv(brl(m.porKmOferta))}</div>
-    <div class="tile"><span class="tl">Mín./hora</span>${tv(brl(m.porHora))}</div></div>`;
+  const x=ctx(),m=x.m,op=resultadoOperacao(x.c,x.ck.v,S.D,hojeStr()),sv=brl0(op.saldo);
+  // o saldo é o número principal do topo; valores compridos encolhem para caber
+  el.innerHTML=`<div class="top-in"><button class="bal" id="b_saldo" aria-label="Saldo da operação: ${esc(brl(op.saldo))}. Abrir detalhes"><span class="bal-l">Saldo da operação</span>
+      <span class="bal-v ${op.saldo>=0?'pos':'neg'}"${sv.length>=11?' style="font-size:1.3rem"':sv.length>=10?' style="font-size:1.48rem"':''}>${esc(sv)}</span></button>
+    <div class="mins"><div class="min"><span>Mín./km</span><b>${esc(brl(m.porKmOferta))}</b></div>
+    <div class="min"><span>Mín./hora</span><b>${esc(brl(m.porHora))}</b></div></div></div>`;
 }
 
 /* ---------- fontes de receita e despesas ---------- */
@@ -648,20 +722,34 @@ function getDraft(){
   if(S.draft&&S.draft.data===S.data&&S.draft.dirty)return S.draft;
   const d=S.dias[S.data]||null;
   const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_horas:'',f_abast:'',f_corridas:'',g_nome:'',g_valor:''};
-  let gastos=[],kmManual=false;const rec={};
-  if(d){v.f_uber=inp(d.uber);v.f_n99=inp(d.n99);v.f_odoIni=inp(d.odoIni);v.f_odoFim=inp(d.odoFim);v.f_km=inp(d.km);v.f_horas=inp(d.horas);v.f_abast=inp(d.abast);v.f_corridas=inp(d.corridas);
+  let gastos=[],kmManual=false,oc=ocVazia();const rec={};
+  if(d){v.f_uber=inp(d.uber);
+    if(d.oc&&typeof d.oc==='object'&&d.oc.tipo)oc={aberta:true,tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:inp(d.oc.horas)};v.f_n99=inp(d.n99);v.f_odoIni=inp(d.odoIni);v.f_odoFim=inp(d.odoFim);v.f_km=inp(d.km);v.f_horas=inp(d.horas);v.f_abast=inp(d.abast);v.f_corridas=inp(d.corridas);
     if(Array.isArray(d.gastos))gastos=d.gastos.map(g=>({nome:String((g&&g.nome)||'Outros'),valor:Number(g&&g.valor)||0})).filter(g=>g.valor>0);
     if(d.alim>0)gastos.push({nome:'Alimentação',valor:d.alim});if(d.outros>0)gastos.push({nome:'Outros',valor:d.outros});
     if(Array.isArray(d.receitas))for(const r of d.receitas){const n=String((r&&r.nome)||'').trim();if(n&&r.valor>0)rec[n]=inp(r.valor)}
     kmManual=!(d.odoIni>0)&&d.km>0;
   }else{const u=ultimoOdo(S.dias,S.data);if(u>0)v.f_odoIni=inp(u)}
-  S.draft={data:S.data,v:v,gastos:gastos,rec:rec,kmManual:kmManual,dirty:false};return S.draft;
+  S.draft={data:S.data,v:v,gastos:gastos,rec:rec,oc:oc,kmManual:kmManual,dirty:false};return S.draft;
+}
+/* ocorrência do dia: manutenção, imprevisto ou outro motivo que parou ou atrapalhou o trabalho */
+const TIPOS_OC=['Manutenção','Imprevisto','Acidente','Saúde','Chuva ou trânsito','Outro'];
+function ocVazia(){return {aberta:false,tipo:'',parado:false,nota:'',horas:''}}
+function ocTexto(oc){return oc.tipo+(oc.parado?' (dia parado)':oc.horas>0?' ('+hrs(oc.horas)+' h paradas)':' (rendeu menos)')}
+function ocBox(oc){return `<div class="ocbox">${ic('alert')}<div><strong>${esc(ocTexto(oc))}</strong>${oc.nota?' '+esc(oc.nota):''}</div></div>`}
+function ocTag(d){return d.oc?`<span class="tag">${esc(d.parado?'parado':d.oc.tipo)}</span>`:''}
+function cardOcorrencias(lista,titulo,extra){
+  const ocs=lista.filter(d=>d.oc);if(!ocs.length)return '';
+  return sec('alert','a',titulo,`${extra||''}<div class="daylist hist">${ocs.map(d=>`<button data-dia="${esc(d.id)}"><span class="d"><b>${esc(cap(dataBonita(d.id)))}<span class="tag">${esc(d.parado?'dia parado':d.oc.horas>0?hrs(d.oc.horas)+' h paradas':'rendeu menos')}</span></b><span class="hint">${esc(d.oc.tipo)}${d.oc.nota?' · '+esc(d.oc.nota):''}</span></span><span class="n muted">${ic('right')}</span></button>`).join('')}</div>`);
 }
 function saveDraftLS(){if(S.draft&&S.draft.dirty)lsSet('cv_draft',S.draft)}
 function syncDraft(){
   const dr=getDraft();
   for(const k in dr.v){const el=document.getElementById(k);if(el&&el.value!==dr.v[k]){dr.v[k]=el.value;dr.dirty=true}}
   view.querySelectorAll('input[data-rec]').forEach(el=>{if(el.id.indexOf('r_')===0&&el.value!==(dr.rec[el.dataset.rec]||'')){dr.rec[el.dataset.rec]=el.value;dr.dirty=true}});
+  const on=document.getElementById('oc_nota'),oh=document.getElementById('oc_horas');
+  if(on&&on.value!==dr.oc.nota){dr.oc.nota=on.value;dr.dirty=true}
+  if(oh&&oh.value!==dr.oc.horas){dr.oc.horas=oh.value;dr.dirty=true}
   return dr;
 }
 function setField(id,val){const dr=getDraft();dr.v[id]=val;dr.dirty=true;const el=document.getElementById(id);if(el)el.value=val;saveDraftLS();updRec()}
@@ -689,7 +777,8 @@ function barraData(){
     <div class="hint big">${esc(dataLonga(S.data))}${eHoje?' · hoje':''}</div></div>
     ${S.msg?`<div class="ok" role="status">${ic('check')}<span>${esc(S.msg)}</span></div>`:''}
     <div class="stack tight"><button class="linkbtn" id="b_hist">${ic('list')}Histórico de lançamentos</button>
-    <button class="linkbtn" id="b_periodo">${ic('cals')}Lançar vários dias de uma vez</button></div></section>`;
+    <button class="linkbtn" id="b_periodo">${ic('cals')}Lançar vários dias de uma vez</button>
+    <button class="linkbtn" id="b_ocParado">${ic('alert')}Registrar dia parado (manutenção, imprevisto)</button></div></section>`;
 }
 /* histórico: todos os lançamentos, do mais novo ao mais antigo; tocar abre para editar */
 function renderHistorico(){
@@ -702,7 +791,7 @@ function renderHistorico(){
   for(const id in S.dias){
     if(emLote[id])continue;const d=S.D[id];if(!d)continue;
     let lucro='';if(ok){const r=resultadoDia(x.c,x.ck.v,d,planoDoDia(id));lucro=`<span class="n ${r.lucro>=0?'pos':'neg'}">${esc(brl(r.lucro))}</span>`}
-    itens.push({k:id,html:`<button data-dia="${esc(id)}"><span class="d"><b>${esc(cap(dataBonita(id)))}</b><span class="hint">${esc(brl(d.uber+d.n99+d.outras))} · ${esc(n1(d.kmTot))} km</span></span>${lucro}<span class="n muted">${ic('right')}</span></button>`});
+    itens.push({k:id,html:`<button data-dia="${esc(id)}"><span class="d"><b>${esc(cap(dataBonita(id)))}${ocTag(d)}</b><span class="hint">${d.parado?esc(d.oc.tipo)+' · dia parado':(d.oc?esc(d.oc.tipo)+' · ':'')+esc(brl(d.uber+d.n99+d.outras))+' · '+esc(n1(d.kmTot))+' km'}</span></span>${lucro}<span class="n muted">${ic('right')}</span></button>`});
   }
   itens.sort((a,b)=>a.k<b.k?1:-1);
   let corpo='',mes='';
@@ -720,23 +809,29 @@ function heroMeta(){
   if(o.batida)return `<section class="hero good"><span class="hl">Meta de hoje</span><span class="hv sm">Meta da semana batida</span>
     <span class="hs">O que entrar hoje é extra, descontando ${esc(brl(x.ck.v))} de combustível por km.</span></section>`;
   return `<section class="hero"><span class="hl">Meta de hoje · faturar</span><span class="hv">${esc(brl(o.fat))}</span>
-    <div class="pills"><span class="pillh">rodar até <b>${esc(n1(o.km))} km</b></span><span class="pillh"><b>${esc(brl(o.porHora))}</b> por hora em ${esc(hrs(x.c.horasDia))} h</span>
-    <span class="pillh">${o.diasRest>1?'<b>'+o.diasRest+'</b> dias de trabalho restantes':'último dia de trabalho'}</span><span class="pillh"><b>${esc(n1(o.kmRestLimite))} km</b> do limite na semana</span></div>
+    <div class="stats">${stat('Rodar até',esc(n1(o.km))+' km')}${stat('Por hora, em '+esc(hrs(x.c.horasDia))+' h',esc(brl(o.porHora)))}
+    ${stat('Dias de trabalho restantes',String(o.diasRest))}${stat('Limite restante na semana',esc(n1(o.kmRestLimite))+' km')}</div>
     ${o.km<=0?'<span class="hs">Os km planejados da semana já foram rodados.</span>':''}</section>${aviso?`<section class="card">${aviso}</section>`:''}`;
 }
 function heroDia(){
   const x=ctx(),c=x.c,m=x.m,d=S.D[S.data],r=resultadoDia(c,x.ck.v,d,planoDoDia(S.data)),metaDia=c.diasSem>0?m.metaSem/c.diasSem:0;
+  // dia parado por uma ocorrência: mostra o motivo, não um veredito de desempenho
+  if(d.parado)return `<section class="hero warn"><span class="hl">Dia parado · ${esc(dataBonita(S.data))}</span><span class="hv sm">${esc(d.oc.tipo)}</span>
+    ${d.oc.nota?`<span class="hs">${esc(d.oc.nota)}</span>`:''}
+    <div class="stats">${stat('Resultado do dia',esc(brl(r.lucro)))}${stat('Despesas do dia',esc(brl(r.desp)))}</div></section>`;
   const cls=r.lucro>=metaDia?'good':r.lucro>=0?'warn':'bad';
   const txt=r.lucro>=metaDia?'Dia acima da meta.':r.lucro>=0?'Dia no azul, mas abaixo da meta.':'Dia no prejuízo.';
   return `<section class="hero ${cls}"><span class="hl">Sobrou no dia · ${esc(dataBonita(S.data))}</span><span class="hv">${esc(brl(r.lucro))}</span>
     <span class="hs"><strong>${esc(txt)}</strong> Meta do dia: ${esc(brl(metaDia))} limpos.</span>
-    <div class="pills"><span class="pillh"><b>${esc(brl(r.rkm))}</b> por km</span><span class="pillh"><b>${esc(brl(r.rh))}</b> por hora</span><span class="pillh"><b>${esc(n1(r.kmTot))} km</b> rodados</span></div></section>`;
+    ${d.oc?`<span class="hs">Ocorrência: <strong>${esc(ocTexto(d.oc))}</strong></span>`:''}
+    <div class="stats">${stat('Faturado',esc(brl(r.fat)))}${stat('Rodados',esc(n1(r.kmTot))+' km')}${stat('Por km',esc(brl(r.rkm)))}${stat('Por hora',esc(brl(r.rh)))}</div></section>`;
 }
 function relatorioDia(){
   const x=ctx(),c=x.c,ck=x.ck,m=x.m,d=S.D[S.data],r=resultadoDia(c,ck.v,d,planoDoDia(S.data));
   const okKm=r.rkm>=m.porKm,okH=r.rh>=m.porHora,g=gruposGastos([d]),rec=gruposReceita([d]);
   return sec('list','b','Contas do dia',`
   ${d.est?'<div class="note">Valores estimados: este dia veio da divisão dos totais de um período. Edite o lançamento se souber os valores reais.</div>':''}
+  ${d.oc?ocBox(d.oc):''}
   <div class="rows">
     ${rec.length?rec.map(e=>`<div class="row"><span class="k">${esc(e.nome)}</span><span class="v pos">${esc(brl(e.v))}</span></div>`).join(''):`<div class="row"><span class="k">Receitas</span><span class="v">${esc(brl(0))}</span></div>`}
     ${rec.length>1?`<div class="row total"><span class="k">Faturamento</span><span class="v">${esc(brl(r.fat))}</span></div>`:''}
@@ -763,9 +858,10 @@ function textoRelatorio(){
     `Km no turno: ${n1(r.km)}${r.kmPess>0?' | fora do turno: '+n1(r.kmPess):''} | Horas: ${hrs(r.horas)}`,
     `Combustível: ${brl(r.comb+r.combFora)} | Aluguel do dia: ${brl(r.alug)}`,
     g.length?'Despesas: '+g.map(e=>e.nome+' '+brl(e.v)).join(', '):'Despesas: nenhuma',
+    d.oc?'Ocorrência: '+ocTexto(d.oc)+(d.oc.nota?'. '+d.oc.nota:''):'',
     `Sobrou no dia: ${brl(r.lucro)}`,
     `R$/km: ${brl(r.rkm)} (mín. ${brl(m.porKm)}) | R$/hora: ${brl(r.rh)} (mín. ${brl(m.porHora)})`,
-    `Semana: ${n1(w.kmTot)} de ${n1(w.plano.kmLimite)} km | sobrou ${brl(w.lucro)} de ${brl(w.metaSem)}`].join('\n');
+    `Semana: ${n1(w.kmTot)} de ${n1(w.plano.kmLimite)} km | sobrou ${brl(w.lucro)} de ${brl(w.metaSem)}`].filter(l=>l).join('\n');
 }
 function formDia(d){
   const dr=getDraft(),v=dr.v,fontes=fontesDoDia();
@@ -794,9 +890,18 @@ function formDia(d){
   desp+=`<div class="chips">${sugestoes().map(n=>`<button class="chip" data-sug="${esc(n)}">${esc(n)}</button>`).join('')}</div>
     <div class="addx">${fld('g_nome','O que foi',v.g_nome,{txt:true,ph:'Ex.: lanche'})}${money('g_valor','Valor',v.g_valor)}</div>
     ${errBox('desp')}<button id="b_addG">${ic('plus')}Adicionar despesa</button>`;
+  // Ocorrência: fica recolhida até ser usada
+  const o=dr.oc;
+  const ocSec=o.aberta?sec('alert','a','Ocorrência',`<div class="hint big">Registre o que parou ou atrapalhou o dia. Isso aparece no histórico e no fechamento do mês.</div>
+    <div class="chips">${TIPOS_OC.map(t=>`<button class="chip${o.tipo===t?' on':''}" data-octipo="${esc(t)}" aria-pressed="${o.tipo===t?'true':'false'}">${esc(t)}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Quanto afetou o dia"><button data-ocpar="1" aria-pressed="${o.parado?'true':'false'}">Dia parado</button><button data-ocpar="0" aria-pressed="${o.parado?'false':'true'}">Rendeu menos</button></div>
+    ${o.parado?'':`<div class="grid2">${fld('oc_horas','Horas paradas',o.horas,{unit:'h',hint:'Opcional'})}</div>`}
+    <div class="field"><label for="oc_nota">O que aconteceu</label><textarea id="oc_nota" class="short" maxlength="200" autocomplete="off">${esc(o.nota)}</textarea></div>
+    ${errBox('oc')}<button class="linkbtn" id="b_ocRemover">${ic('x')}Remover a ocorrência</button>`)
+    :`<section class="card"><button class="linkbtn" id="b_ocAbrir">${ic('alert')}Registrar ocorrência (manutenção, imprevisto)</button></section>`;
   const fim=`<section class="card">${errBox('fim')}<div class="stack"><button class="primary" id="b_salvar">${ic('check')}${d?'Atualizar o dia':'Salvar o dia'}</button>
     ${d?`<button class="danger" id="b_del">${ic('trash')}${S.confirmDel?'Toque de novo para apagar':'Apagar este dia'}</button>`:''}</div></section>`;
-  return sec('cash','g','Receitas',rec)+sec('gauge','b','Rodagem',rod)+sec('fuel','a','Combustível',comb)+sec('receipt','r','Despesas',desp)+fim;
+  return sec('cash','g','Receitas',rec)+sec('gauge','b','Rodagem',rod)+sec('fuel','a','Combustível',comb)+sec('receipt','r','Despesas',desp)+ocSec+fim;
 }
 function updOdo(){
   const el=$('#odoLine');if(!el)return;const dr=getDraft();if(dr.kmManual){el.textContent='';return}
@@ -934,14 +1039,14 @@ function listaDias(lista){
   if(!lista.length)return vazio('Nenhum dia lançado','Os dias aparecem aqui conforme você salva na aba Dia.','cal');
   const x=ctx();
   return `<div class="daylist">${lista.map(d=>{const r=resultadoDia(x.c,x.ck.v,d,planoDoDia(d.id));
-    return `<button data-dia="${esc(d.id)}"><span class="d">${esc(dataBonita(d.id))}${d.est?' <span class="muted small">estimado</span>':''}</span><span class="n muted">${esc(n1(r.kmTot))} km</span><span class="n ${r.lucro>=0?'pos':'neg'}">${esc(brl(r.lucro))}</span></button>`}).join('')}</div>`;
+    return `<button data-dia="${esc(d.id)}"><span class="d">${esc(dataBonita(d.id))}${d.est?' <span class="muted small">estimado</span>':''}${ocTag(d)}</span><span class="n muted">${esc(n1(r.kmTot))} km</span><span class="n ${r.lucro>=0?'pos':'neg'}">${esc(brl(r.lucro))}</span></button>`}).join('')}</div>`;
 }
 function renderSemana(){
   const c=S.cfg;if(!cfgOk(c))return semPlano();
   const x=ctx(),ck=x.ck,m=x.m,ref=S.semRef||hojeStr(),ini=weekStart(ref,c.inicioSem||0),w=resultadoSemana(c,ck.v,S.D,ini),p=w.plano;
   const fim=ymd(addDays(parseYmd(ini),6)),atual=ini===weekStart(hojeStr(),c.inicioSem||0);
   const nav=navRow('b_wprev','b_wnext',dm(ini)+' a '+dm(fim),atual);
-  if(!w.n&&!atual)return nav+`<section class="card">${vazio('Nenhum dia lançado nesta semana','Sem lançamentos não há resultado para mostrar.','cal')}</section>`;
+  if(!w.lista.length&&!atual)return nav+`<section class="card">${vazio('Nenhum dia lançado nesta semana','Sem lançamentos não há resultado para mostrar.','cal')}</section>`;
   const pMeta=m.metaSem>0?Math.max(0,Math.min(100,w.lucro/m.metaSem*100)):0;
   const hcls=w.falta<=0?'good':atual?'':(w.lucro>=0?'warn':'bad');
   let alvo;
@@ -950,8 +1055,8 @@ function renderSemana(){
   else if(w.kmRest>0)alvo=verdict('warn','Para fechar a meta:',esc(brl(w.precisaKm))+' por km rodado nos '+esc(n1(w.kmRest))+' km que restam ('+esc(brl(w.precisaKm/m.aprov))+' por km da oferta).');
   else alvo=verdict('bad','Limite de km atingido e faltam '+esc(brl(w.falta))+'.','Km extra custa '+esc(brl(ck.v+p.kmExced))+' (combustível + excedente). Só compensa corrida acima disso por km rodado.');
   const hero=`<section class="hero ${hcls}"><span class="hl">Quilometragem do plano</span>${gaugeSvg(w.kmTot,p.kmLimite,w.kmExc)}
-    <div class="pills">${w.kmExc>0?`<span class="pillh"><b>${esc(n1(w.kmExc))} km</b> de excedente</span>`:`<span class="pillh">restam <b>${esc(n1(w.kmRest))} km</b></span>`}
-    <span class="pillh">sobrou <b>${esc(brl(w.lucro))}</b> de ${esc(brl(m.metaSem))}</span>${w.kmPess>0?`<span class="pillh"><b>${esc(n1(w.kmPess))} km</b> fora do turno</span>`:''}</div></section>`;
+    <div class="stats">${w.kmExc>0?stat('Excedente',esc(n1(w.kmExc))+' km'):stat('Resta do limite',esc(n1(w.kmRest))+' km')}${stat('Sobrou, de '+esc(brl0(m.metaSem)),esc(brl(w.lucro)))}
+    ${w.kmPess>0?stat('Fora do turno',esc(n1(w.kmPess))+' km'):''}${w.parados>0?stat('Dias parados',String(w.parados)):''}</div></section>`;
   const contas=sec('list','b','Contas da semana',`${alvo}${atual?avisoSemanaIncompleta():''}
   <div><div class="row"><span class="k">Meta da semana (${esc(brl(m.metaSem))})</span><span class="v ${w.lucro>=0?'pos':'neg'}">${esc(n1(pMeta))}%</span></div><div class="prog"><i style="width:${pMeta}%"></i></div></div>
   <div class="rows">
@@ -967,7 +1072,7 @@ function renderSemana(){
     <div class="row"><span class="k">Horas online</span><span class="v">${esc(hrs(w.horas))} h</span></div>
   </div>`);
   const rec=gruposReceita(w.lista);
-  return nav+hero+contas+(rec.length>1?cardGrupos(rec,'cash','g','Receitas por fonte'):'')+cardGrupos(gruposGastos(w.lista),'receipt','r','Despesas por tipo')
+  return nav+hero+contas+cardOcorrencias(w.lista,'Ocorrências da semana')+(rec.length>1?cardGrupos(rec,'cash','g','Receitas por fonte'):'')+cardGrupos(gruposGastos(w.lista),'receipt','r','Despesas por tipo')
     +sec('cal','b','Dias lançados',listaDias(w.lista));
 }
 
@@ -990,7 +1095,7 @@ function renderOperacao(){
   const rec=gruposReceita(Object.keys(S.D).map(id=>S.D[id]));
   const hero=`<section class="hero ${pos?'good':'bad'}"><span class="hl">Saldo da operação</span><span class="hv">${esc(brl(op.saldo))}</span>
     <span class="hs"><strong>${pos?'Você está no positivo.':'Você está no negativo.'}</strong> Desde ${esc(dm(op.inicio))} entraram ${esc(brl(op.fat))} e saíram ${esc(brl(op.gasto))}.</span>
-    <div class="pills"><span class="pillh"><b>${nSem}</b> ${nSem>1?'semanas':'semana'}</span><span class="pillh"><b>${op.dias}</b> ${op.dias===1?'dia trabalhado':'dias trabalhados'}</span><span class="pillh"><b>${esc(n1(op.km))} km</b> rodados</span></div>
+    <div class="stats">${stat('Semanas',String(nSem))}${stat('Dias trabalhados',String(op.dias))}${stat('Rodados',esc(n1(op.km))+' km')}${op.parados>0?stat('Dias parados',String(op.parados)):''}</div>
     ${!pos?`<span class="hs">Faltam <strong>${esc(brl(-op.saldo))}</strong> para a operação zerar.</span>`:''}
     ${atual.lucro<m.metaSem?`<span class="hs">Batendo a meta desta semana, o saldo chega a <strong>${esc(brl(proj))}</strong>.</span>`:''}</section>`;
   const entrou=sec('cash','g','O que entrou',`<div class="rows">${rec.map(e=>`<div class="row"><span class="k">${esc(e.nome)}</span><span class="v pos">${esc(brl(e.v))}</span></div>`).join('')}
@@ -1016,10 +1121,14 @@ function renderMes(){
   const mesAtual=ref.a===now.getFullYear()&&ref.m===now.getMonth()+1,emCurso=mesAtual&&r.corridos>0&&now.getDate()<r.diasNoMes;
   const hcls=c.metaMensal>0&&r.lucro>=c.metaMensal?'good':mesAtual?'':(r.lucro>=0?'warn':'bad');
   const rec=gruposReceita(r.lista);
+  // resumo das ocorrências para o fechamento do mês: quantos dias e quanto de faturamento elas custaram
+  const parc=r.ocorrencias.filter(o=>!o.parado).length;
+  const resumoOc=r.ocorrencias.length?`<div class="hint big">${r.parados>0?'<strong>'+r.parados+(r.parados>1?' dias parados':' dia parado')+'</strong>':''}${r.parados>0&&parc>0?' e ':''}${parc>0?'<strong>'+parc+(parc>1?' dias':' dia')+'</strong> com rendimento menor':''} neste mês.${r.perda>0?' Pelo ritmo dos seus dias trabalhados, isso representa cerca de <strong>'+esc(brl(r.perda))+'</strong> a menos de faturamento.':''}</div>`:'';
   return segMes()+navRow('b_mprev','b_mnext',nome,mesAtual)+
   `<section class="hero ${hcls}"><span class="hl">Salário até agora</span><span class="hv">${esc(brl(r.lucro))}</span>
     <div class="hprog"><i style="width:${p}%"></i></div>
-    <span class="hs">${c.metaMensal>0?'<strong>'+esc(n1(pct))+'%</strong> da meta de '+esc(brl(c.metaMensal))+'.':'Defina a meta de salário na aba Plano.'}${emCurso?' Nesse ritmo o mês fecha em <strong>'+esc(brl(r.proj))+'</strong>'+(r.proj>=c.metaMensal?', acima da meta.':': faltariam '+esc(brl(c.metaMensal-r.proj))+'.'):''}</span></section>`+
+    <span class="hs">${c.metaMensal>0?'<strong>'+esc(n1(pct))+'%</strong> da meta de '+esc(brl(c.metaMensal))+'.':'Defina a meta de salário na aba Plano.'}${emCurso?' Nesse ritmo o mês fecha em <strong>'+esc(brl(r.proj))+'</strong>'+(r.proj>=c.metaMensal?', acima da meta.':': faltariam '+esc(brl(c.metaMensal-r.proj))+'.'):''}</span>
+    ${r.parados>0?`<span class="hs">Houve <strong>${r.parados} ${r.parados>1?'dias parados':'dia parado'}</strong> por ocorrências neste mês.</span>`:''}</section>`+
   sec('list','b','Contas do mês',`<div class="rows">
     <div class="row"><span class="k">Faturamento (${esc(r.n)} dias)</span><span class="v">${esc(brl(r.fat))}</span></div>
     <div class="row"><span class="k">Aluguel (${esc(r.corridos)} dias corridos)</span><span class="v neg">− ${esc(brl(r.alug))}</span></div>
@@ -1032,6 +1141,7 @@ function renderMes(){
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(mi.porHora))})</span><span class="v ${r.rh>=mi.porHora?'pos':'neg'}">${esc(brl(r.rh))}</span></div>
     <div class="row"><span class="k">Abastecido no mês</span><span class="v">${esc(brl(r.abast))}</span></div>
   </div>`)+
+  cardOcorrencias(r.lista,'Ocorrências do mês',resumoOc)+
   (rec.length>1?cardGrupos(rec,'cash','g','Receitas por fonte'):'')+cardGrupos(gruposGastos(r.lista),'receipt','r','Despesas por tipo')+cardDiasSemana()+
   sec('cal','b','Dias do mês',listaDias(r.lista.slice().reverse()));
 }
@@ -1078,7 +1188,7 @@ function renderPlano(){
     ${fld('c_kmLimite','Limite por semana',v.c_kmLimite,{mode:'numeric',unit:'km'})}
     ${money('c_kmExced','Km excedente',v.c_kmExced,{hint:'Preço de cada km além do limite'})}
     <div class="field"><label for="c_inicioSem">Semana começa na</label><select id="c_inicioSem">${DOW.map((d,i)=>`<option value="${i}"${String(i)===v.c_inicioSem?' selected':''}>${esc(d)}</option>`).join('')}</select></div>
-    ${money('c_invest','Caução ou gasto inicial',v.c_invest,{hint:'Sai do saldo da operação. Opcional'})}</div>`);
+    ${money('c_invest','Gasto inicial',v.c_invest,{hint:'Caução e outros gastos para começar. Opcional'})}</div>`);
   h+=sec('fuel','a','Combustível',`<div class="grid2">
     <div class="field"><label for="c_combTipo">Você abastece com</label><select id="c_combTipo"><option value="gasolina"${v.c_combTipo==='gasolina'?' selected':''}>gasolina</option><option value="etanol"${v.c_combTipo==='etanol'?' selected':''}>etanol</option></select></div>
     ${money('c_precoComb','Preço do litro',v.c_precoComb,{hint:'Do combustível que você usa'})}
@@ -1115,6 +1225,7 @@ function limparDia(d){
   if(nn(d.alim)>0)o.gastos.push({nome:'Alimentação',valor:r2(nn(d.alim))});if(nn(d.outros)>0)o.gastos.push({nome:'Outros',valor:r2(nn(d.outros))});
   if(nn(d.odoIni)>0&&nn(d.odoFim)>=nn(d.odoIni)){o.odoIni=Math.round(nn(d.odoIni));o.odoFim=Math.round(nn(d.odoFim))}else if(nn(d.km)>0)o.km=r2(nn(d.km));
   if(d.est)o.est=true;if(d.lote)o.lote=String(d.lote).slice(0,24);
+  if(d.oc&&typeof d.oc==='object'&&d.oc.tipo){o.oc={tipo:String(d.oc.tipo).slice(0,30),parado:!!d.oc.parado,nota:String(d.oc.nota||'').slice(0,200)};if(!o.oc.parado&&nn(d.oc.horas)>0)o.oc.horas=Math.min(24,r2(nn(d.oc.horas)))}
   return o;
 }
 function limparCfg(c){
@@ -1170,7 +1281,7 @@ function simDefaults(){const x=ctx();let km=0,fat=0;for(const id in S.D){km+=S.D
 function cardComparador(){
   const def=simDefaults(),n=S.novo;
   return sec('bars','b','Comparar planos',`<div class="hint big">Quanto sobraria por semana em cada plano, rodando os mesmos km com o mesmo rendimento.</div>
-  <div class="grid2">${fld('s_km','Km por semana',S.sim.s_km||inp(def.km),{mode:'numeric',unit:'km'})}${money('s_rkm','Rende por km no turno',S.sim.s_rkm||inp(def.rkm),{hint:def.real?'Sua média real até aqui':'Sem histórico: usando o mínimo'})}</div>
+  <div class="grid2">${fld('s_km','Km por semana',S.sim.s_km||inp(def.km),{mode:'numeric',unit:'km'})}${money('s_rkm','Rende por km',S.sim.s_rkm||inp(def.rkm),{hint:def.real?'Sua média real até aqui':'Sem histórico: usando o mínimo'})}</div>
   <div id="simOut"></div>
   <h3>Cadastrar outro plano</h3>
   <div class="grid2">${fld('n_nome','Nome do plano',n.n_nome,{txt:true,ph:'Ex.: 2.500 km'})}${money('n_aluguel','Aluguel por semana',n.n_aluguel)}
@@ -1207,7 +1318,8 @@ view.addEventListener('focusout',()=>{setTimeout(()=>{if(S.pending&&!isTyping())
 
 view.addEventListener('input',e=>{
   const t=e.target,id=t.id;if(!id||id==='f_data'||id==='f_print')return;
-  if(id.indexOf('r_')===0&&t.dataset.rec!=null){const dr=getDraft();dr.rec[t.dataset.rec]=t.value;dr.dirty=true;saveDraftLS();updRec()}
+  if(id==='oc_nota'||id==='oc_horas'){const dr=getDraft();dr.oc[id==='oc_nota'?'nota':'horas']=t.value;dr.dirty=true;saveDraftLS()}
+  else if(id.indexOf('r_')===0&&t.dataset.rec!=null){const dr=getDraft();dr.rec[t.dataset.rec]=t.value;dr.dirty=true;saveDraftLS();updRec()}
   else if(id.indexOf('qr_')===0&&t.dataset.rec!=null&&S.per){S.per.rec[t.dataset.rec]=t.value;updPer()}
   else if(id.indexOf('f_')===0||id.indexOf('g_')===0){const dr=getDraft();dr.v[id]=t.value;dr.dirty=true;saveDraftLS();if(id==='f_odoIni'||id==='f_odoFim')updOdo();if(id==='f_uber'||id==='f_n99')updRec()}
   else if(id.indexOf('c_')===0){const dc=getDraftCfg();dc.v[id]=t.value;dc.dirty=true}
@@ -1238,15 +1350,23 @@ const A={
     const receitas=fontesDoDia().map(n=>({nome:String(n).slice(0,20),valor:r2(num(dr.rec[n]))})).filter(x=>x.valor>0);
     const doc={uber:r2(num(v.f_uber)),n99:r2(num(v.f_n99)),receitas:receitas,horas:r2(num(v.f_horas)),abast:r2(num(v.f_abast)),corridas:Math.round(num(v.f_corridas)),gastos:gastos};
     const fat=doc.uber+doc.n99+receitas.reduce((a,x)=>a+x.valor,0);
+    const o=dr.oc;let ocDoc=null;
+    if(o.aberta&&(o.tipo||String(o.nota).trim()||o.parado)){
+      if(!o.tipo){fail('oc','Escolha o tipo da ocorrência.');return}
+      ocDoc={tipo:String(o.tipo).slice(0,30),parado:!!o.parado,nota:String(o.nota).trim().slice(0,200)};
+      const hp=r2(num(o.horas));if(!o.parado&&hp>0)ocDoc.horas=Math.min(24,hp);
+      doc.oc=ocDoc;
+    }
     let err='';
     if(dr.kmManual)doc.km=r2(num(v.f_km));
     else{const a=Math.round(num(v.f_odoIni)),z=Math.round(num(v.f_odoFim));
-      if(a>0&&!(z>0))err='Informe o hodômetro do fim do turno, ou toque em “Não anotei o hodômetro”.';
+      // o início vem preenchido sozinho; num dia sem trabalho (parado ou só com despesa) ele é ignorado em vez de travar o salvamento
+      if(a>0&&!(z>0)){if(fat>0||doc.horas>0)err='Informe o hodômetro do fim do turno, ou toque em “Não anotei o hodômetro”.'}
       else if(z>0&&!(a>0))err='Informe o hodômetro do início do turno.';
       else if(a>0&&z<a)err='O hodômetro do fim está menor que o do início.';
       else if(a>0&&z-a>2000)err='A diferença entre os hodômetros passa de 2.000 km. Confira os números.';
       else if(a>0){doc.odoIni=a;doc.odoFim=z}}
-    if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0))err='Informe ao menos uma receita ou a quilometragem do dia.';
+    if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0)&&!gastos.length&&!ocDoc)err='Informe ao menos uma receita, a quilometragem, uma despesa ou uma ocorrência.';
     if(!err&&doc.horas>24)err='As horas online passam de 24. Confira o número.';
     if(err){fail('fim',err);return}
     b.disabled=true;clearErr();
@@ -1350,6 +1470,9 @@ const A={
     S.bk.soLocal=0;note('');S.bk.msg=n+(n===1?' dia enviado':' dias enviados')+' para a sua conta.';render(true);
   },
   b_kmManual(){const dr=syncDraft();dr.kmManual=!dr.kmManual;dr.dirty=true;saveDraftLS();clearErr();render(true)},
+  b_ocAbrir(){const dr=syncDraft();dr.oc.aberta=true;dr.dirty=true;saveDraftLS();render(true);const el=$('#oc_nota');if(el)el.scrollIntoView({block:'center'})},
+  b_ocParado(){const dr=syncDraft();dr.oc.aberta=true;dr.oc.parado=true;dr.dirty=true;saveDraftLS();render(true);const el=$('#oc_nota');if(el)el.scrollIntoView({block:'center'})},
+  b_ocRemover(){const dr=syncDraft();dr.oc=ocVazia();dr.dirty=true;saveDraftLS();clearErr();render(true)},
   b_addG(){
     const dr=syncDraft(),valor=num(dr.v.g_valor);
     if(!(valor>0)){fail('desp','Informe o valor da despesa.');return}
@@ -1397,6 +1520,8 @@ view.addEventListener('click',async e=>{
   try{
     if(b.dataset.dia){S.data=b.dataset.dia;S.draft=null;lsDel('cv_draft');S.leitura='';if(S.per&&!S.per.salvando)S.per=null;go('dia')}
     else if(b.dataset.lote!=null){abrirLote(b.dataset.lote)}
+    else if(b.dataset.octipo!=null){const dr=syncDraft();dr.oc.tipo=dr.oc.tipo===b.dataset.octipo?'':b.dataset.octipo;dr.dirty=true;saveDraftLS();clearErr();render(true)}
+    else if(b.dataset.ocpar!=null){const dr=syncDraft();dr.oc.parado=b.dataset.ocpar==='1';dr.dirty=true;saveDraftLS();render(true)}
     else if(b.dataset.oper!=null){S.oper=b.dataset.oper==='1';render(true);window.scrollTo(0,0)}
     else if(b.dataset.sem){S.semRef=b.dataset.sem;go('semana')}
     else if(b.dataset.pd!=null){const p=S.per;if(p&&!p.fila){p.off[b.dataset.pd]=!p.off[b.dataset.pd];render(true)}}

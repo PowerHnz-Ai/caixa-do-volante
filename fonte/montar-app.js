@@ -19,14 +19,14 @@ const html = `<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Volante">
-<meta name="theme-color" content="#0B1220">
+<meta name="theme-color" content="#0A1628">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 ${headPart}
-<style>body::before{background:#0B1220}</style>
+<style>body::before{background:#0A1628}</style>
 </head>
 <body>
 ${bodyPart.trim()}
@@ -58,7 +58,7 @@ const manifest = {
   name: 'Caixa do Volante', short_name: 'Volante',
   description: 'Controle de ganhos, km e despesas para motorista de aplicativo com carro alugado.',
   lang: 'pt-BR', start_url: './', scope: './', display: 'standalone', orientation: 'portrait',
-  background_color: '#0B1220', theme_color: '#0B1220',
+  background_color: '#0A1628', theme_color: '#0A1628',
   icons: [
     { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
     { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
