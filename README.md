@@ -1,6 +1,8 @@
 # Caixa do Volante
 
-Controle financeiro para motorista de aplicativo que roda com carro alugado: lançamento diário de receitas, quilometragem e despesas, saldo da operação, meta do dia, limite de km do plano e valor mínimo por km e por hora para aceitar uma corrida.
+Controle financeiro para motorista de aplicativo: lançamento diário de receitas, quilometragem e despesas, saldo da operação, meta do dia e valor mínimo por km e por hora para aceitar uma corrida.
+
+Serve para três situações, escolhidas no plano: carro alugado com limite de km (com o excedente cobrado à parte), carro alugado com km livre e carro próprio ou financiado (parcela, seguro, IPVA e manutenção no lugar do aluguel). Quem mora longe de onde trabalha informa o deslocamento de casa até a área de trabalho: esses km saem dos km de trabalho e aparecem como despesa.
 
 Também faz o fechamento do mês, mostra a evolução semana a semana em gráficos, avisa da manutenção pelo hodômetro, calcula o consumo real pelos litros abastecidos, lembra de separar o aluguel e aceita o valor cobrado em cada semana quando ele foge do valor do plano.
 

@@ -227,6 +227,66 @@ eq('evolucao: acumulado da ultima semana = saldo', op2.semanas[op2.semanas.lengt
 eq('evolucao: acumulado desconta o gasto inicial', c.resultadoOperacao(Object.assign({}, cfg, { invest: 500 }), ck.v, D, '2026-12-08').semanas[0].acum, -197);
 eq('evolucao: R$/km da semana', op1.semanas[0].rkm, 1580 / 960); eq('evolucao: semana sem lancamento', op2.semanas[1].rkm, 0);
 
+// modalidades do carro: alugado com limite, alugado com km livre, próprio ou financiado
+const baseL = { precoComb: 6, consumoGas: 12, combTipo: 'gasolina', metaMensal: 4000, diasSem: 6, horasDia: 10, aprov: 70, inicioSem: 1 };
+const livre = c.normCfg(Object.assign({}, baseL, { tipo: 'livre', aluguel: 900, kmLimite: 1500, kmExced: 0.5, kmPlan: 1800, deslDia: 40 }));
+eq('km livre: sem limite', livre.kmLimite, 0); eq('km livre: sem excedente', livre.kmExced, 0); eq('km livre: plano completo', c.cfgOk(livre), true);
+eq('km livre sem os km da semana: incompleto', c.cfgOk(c.normCfg(Object.assign({}, baseL, { tipo: 'livre', aluguel: 900 }))), false);
+eq('km livre sem aluguel: incompleto', c.cfgOk(c.normCfg(Object.assign({}, baseL, { tipo: 'livre', kmPlan: 1800 }))), false);
+eq('plano antigo sem modalidade: com limite', c.normCfg({ aluguel: 700, kmLimite: 1500 }).tipo, 'lim');
+eq('plano antigo sem modalidade: limite mantido', c.normCfg({ aluguel: 700, kmLimite: 1500 }).kmLimite, 1500);
+eq('plano com limite sem o limite: incompleto', c.cfgOk(c.normCfg(Object.assign({}, baseL, { aluguel: 700, kmLimite: 0 }))), false);
+const proprio = c.normCfg(Object.assign({}, baseL, { tipo: 'proprio', aluguel: 123, kmLimite: 1500, kmExced: 0.5, parcela: 1300, seguro: 250, ipva: 2600, manutMes: 300, kmPlan: 1200 }));
+eq('carro proprio: custo fixo por semana', proprio.aluguel, 476.92); eq('carro proprio: sem limite', proprio.kmLimite, 0); eq('carro proprio: plano completo', c.cfgOk(proprio), true);
+eq('carro proprio quitado: completo sem custo fixo', c.cfgOk(c.normCfg(Object.assign({}, baseL, { tipo: 'proprio', kmPlan: 1200 }))), true);
+eq('carro proprio sem os km da semana: incompleto', c.cfgOk(c.normCfg(Object.assign({}, baseL, { tipo: 'proprio', parcela: 1300 }))), false);
+eq('custo fixo: so o IPVA do ano', c.custoFixoSemana({ ipva: 2600 }), 50); eq('custo fixo: nada informado', c.custoFixoSemana({}), 0);
+eq('plano da semana: modalidade', c.planoDe(proprio, '2026-12-07').tipo, 'proprio'); eq('plano da semana: custo fixo no lugar do aluguel', c.planoDe(proprio, '2026-12-07').aluguel, 476.92);
+const trocou = c.normCfg(Object.assign({}, baseL, { tipo: 'livre', aluguel: 900, kmPlan: 1800, planoHist: [{ ate: '2026-12-06', aluguel: 700, kmLimite: 1500, kmExced: 0.5 }] }));
+eq('troca de plano: semana antiga com limite', c.planoDe(trocou, '2026-11-30').kmLimite, 1500); eq('troca de plano: semana antiga, modalidade', c.planoDe(trocou, '2026-11-30').tipo, 'lim');
+eq('troca de plano: semana nova sem limite', c.planoDe(trocou, '2026-12-07').kmLimite, 0); eq('troca de plano: semana nova, modalidade', c.planoDe(trocou, '2026-12-07').tipo, 'livre');
+eq('troca de plano: semana antiga cobra excedente', c.resultadoSemana(trocou, 0.5, c.derivar({ '2026-11-30': { uber: 100, km: 1600 } }), '2026-11-30').custoExc, 50);
+eq('troca de plano: semana nova nao cobra excedente', c.resultadoSemana(trocou, 0.5, c.derivar({ '2026-12-07': { uber: 100, km: 2600 } }), '2026-12-07').custoExc, 0);
+
+// deslocamento de casa até a área de trabalho: sai dos km de trabalho e entra como despesa
+const diasD = {
+  '2026-12-07': { uber: 300, n99: 100, odoIni: 50000, odoFim: 50226, horas: 9, desl: 46, gastos: [] },
+  '2026-12-08': { uber: 200, n99: 0, km: 150, horas: 7, desl: 46, gastos: [] },
+  '2026-12-09': { uber: 50, n99: 0, km: 30, horas: 1, desl: 46, gastos: [] },
+  '2026-12-10': { uber: 100, n99: 0, km: 120, horas: 4, gastos: [] },
+};
+const DD = c.derivar(diasD);
+eq('deslocamento: km de trabalho pelo hodometro', DD['2026-12-07'].km, 180); eq('deslocamento: km do dia', DD['2026-12-07'].desl, 46); eq('deslocamento: total do dia nao muda', DD['2026-12-07'].kmTot, 226);
+eq('deslocamento: km de trabalho no km digitado', DD['2026-12-08'].km, 104); eq('deslocamento: total no km digitado', DD['2026-12-08'].kmTot, 150);
+eq('deslocamento maior que o dia: limitado aos km do dia', DD['2026-12-09'].desl, 30); eq('deslocamento maior que o dia: sem km de trabalho', DD['2026-12-09'].km, 0);
+eq('dia sem deslocamento informado', DD['2026-12-10'].desl, 0); eq('dia sem deslocamento: todos os km sao de trabalho', DD['2026-12-10'].km, 120);
+const rdD = c.resultadoDia(livre, 0.5, DD['2026-12-07'], c.planoDe(livre, '2026-12-07'));
+eq('deslocamento: combustivel no turno', rdD.comb, 90); eq('deslocamento: custo do deslocamento', rdD.combDesl, 23); eq('deslocamento: sobra do dia', rdD.lucro, 137); eq('deslocamento: R$/km so do trabalho', rdD.rkm, 400 / 180);
+const semDesl = c.derivar({ '2026-12-07': { uber: 300, n99: 100, odoIni: 50000, odoFim: 50226, horas: 9, gastos: [] } });
+eq('deslocamento nao muda a sobra do dia', c.resultadoDia(livre, 0.5, semDesl['2026-12-07'], c.planoDe(livre, '2026-12-07')).lucro, 137);
+const wL = c.resultadoSemana(livre, 0.5, DD, '2026-12-07');
+eq('semana km livre: km de trabalho', wL.km, 404); eq('semana km livre: deslocamento', wL.desl, 122); eq('semana km livre: km total', wL.kmTot, 526);
+eq('semana km livre: sem excedente', wL.custoExc, 0); eq('semana km livre: sem limite', wL.semLimite, true); eq('semana km livre: sobra', wL.lucro, -413);
+eq('semana km livre: km que faltam do planejado', wL.kmRest, 1274); eq('semana km livre: precisa por km', wL.precisaKm, (4000 * 12 / 52 + 413) / 1274 + 0.5);
+eq('semana com limite: marcada como com limite', w.semLimite, false);
+const limD = c.normCfg(Object.assign({}, baseL, { aluguel: 700, kmLimite: 500, kmExced: 0.5, kmPlan: 500, deslDia: 46 }));
+const wLim = c.resultadoSemana(limD, 0.5, DD, '2026-12-07');
+eq('semana com limite: deslocamento conta no limite', wLim.kmExc, 26); eq('semana com limite: excedente', wLim.custoExc, 13);
+const mL = c.minimos(livre, 0.5);
+eq('minimos km livre: sem excedente', mL.custoExc, 0); eq('minimos: km de deslocamento na semana', mL.kmDesl, 240); eq('minimos: km de trabalho', mL.kmTrab, 1560);
+eq('minimos: custo do deslocamento', mL.combDesl, 120); eq('minimos km livre: receita necessaria', mL.receitaNec, 900 + 4000 * 12 / 52 + 900);
+eq('minimos km livre: por km de trabalho', mL.porKm, (1800 + 4000 * 12 / 52) / 1560); eq('minimos km livre: km a mais so paga o combustivel', mL.kmExtraMin, 0.5); eq('minimos km livre: sem limite', mL.semLimite, true);
+eq('minimos sem deslocamento: como antes', m.kmDesl, 0); eq('minimos com limite: marcado', m.semLimite, false);
+const oL = c.orcamentoDia(livre, 0.5, DD, '2026-12-11');
+eq('orcamento km livre: dias restantes', oL.diasRest, 2); eq('orcamento km livre: faturar', oL.fat, (4000 * 12 / 52 + 413 + 637) / 2); eq('orcamento km livre: km', oL.km, 637);
+const opL = c.resultadoOperacao(livre, 0.5, DD, '2026-12-11');
+eq('operacao: combustivel sem o deslocamento', opL.comb, 202); eq('operacao: custo do deslocamento', opL.combDesl, 61); eq('operacao: km de deslocamento', opL.desl, 122);
+eq('operacao: km total', opL.km, 526); eq('operacao: gasto', opL.gasto, 1163); eq('operacao: saldo', opL.saldo, -413);
+const rmL = c.resultadoMes(livre, 0.5, DD, 2026, 12, '2026-12-11');
+eq('mes: custo do deslocamento', rmL.combDesl, 61); eq('mes: sobra desconta o deslocamento', rmL.lucro, 750 - 202 - 61 - 900 / 7 * 5);
+const cpL = c.compararPlanos(livre, 0.5, 1800, 2).filter(p => p.atual)[0];
+eq('comparar planos: km livre sem excedente', cpL.exc, 0); eq('comparar planos: sobra com deslocamento', cpL.sobra, 1320);
+
 console.log(fails ? fails + ' FALHAS' : 'TODAS AS CONTAS CONFEREM');
 
 // harness para o navegador: página + armazenamento e leitura de imagem simulados

@@ -193,6 +193,15 @@ button.linkbtn.danger{color:var(--bad)}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;background:var(--sunk);border:1px solid var(--line);border-radius:1.05rem;padding:.25rem;box-shadow:var(--e-in)}
 .seg button{border:0;background:transparent;box-shadow:none;min-height:2.8rem;border-radius:.82rem;color:var(--muted);font-size:.95rem;padding:.4rem .4rem}
 .seg button[aria-pressed="true"]{background:linear-gradient(180deg,var(--surface),var(--surface2));color:var(--ink);box-shadow:var(--e-btn),var(--hi)}
+/* escolha entre opções com descrição (modalidade do carro): a escolhida ganha contorno, fundo e a marca preenchida */
+.opts{display:grid;gap:.6rem}
+button.opt{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.75rem;align-items:center;justify-content:initial;width:100%;text-align:left;padding:.7rem .9rem;min-height:3.9rem;font-weight:400}
+.opt-m{width:1.6rem;height:1.6rem;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--ctl);background:var(--sunk);box-shadow:var(--e-in);color:var(--on-sel)}
+.opt-m .ic{width:1rem;height:1rem;stroke-width:2.8}
+.opt-t{display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.opt-t b{font-weight:600;font-size:1.04rem;line-height:1.3}
+button.opt[aria-pressed="true"]{border-color:var(--accent-t);background:linear-gradient(180deg,var(--accent-soft),var(--surface));box-shadow:var(--e-btn),var(--hi),0 0 0 1px var(--accent-t)}
+button.opt[aria-pressed="true"] .opt-m{border-color:var(--sel-line);background:linear-gradient(180deg,var(--sel-a),var(--sel-b));box-shadow:none}
 
 /* avisos */
 .err,.ok{display:flex;gap:.55rem;align-items:flex-start;border-radius:.95rem;padding:.65rem .85rem;font-weight:600;font-size:.98rem;border:1px solid transparent}
@@ -379,9 +388,21 @@ function parseYmd(s){const p=s.split('-').map(Number);return new Date(p[0],p[1]-
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
 function weekStart(dateStr,startDow){const d=parseYmd(dateStr);const diff=(d.getDay()-startDow+7)%7;return ymd(addDays(d,-diff))}
 
+// carro próprio ou financiado: parcela, seguro e reserva de manutenção por mês, IPVA e licenciamento por ano, tudo levado para a semana
+function custoFixoSemana(c){
+  const v=function(x){x=Number(x);return x>0&&isFinite(x)?x:0};
+  return Math.round(((v(c.parcela)+v(c.seguro)+v(c.manutMes))*12+v(c.ipva))/52*100)/100;
+}
 function normCfg(raw){
   const c=Object.assign({aluguel:0,kmLimite:1500,kmExced:0,inicioSem:1,combTipo:'gasolina',precoComb:0,consumoGas:0,consumoEta:0,
-    metaMensal:0,kmPlan:0,kmPessSem:0,diasSem:6,horasDia:10,despDia:0,aprov:70,invest:0,planos:[],planoHist:[],fontes:[],manut:[],alugSem:{},odo:null},raw||{});
+    metaMensal:0,kmPlan:0,kmPessSem:0,diasSem:6,horasDia:10,despDia:0,aprov:70,invest:0,planos:[],planoHist:[],fontes:[],manut:[],alugSem:{},odo:null,
+    tipo:'lim',parcela:0,seguro:0,ipva:0,manutMes:0,deslDia:0},raw||{});
+  // modalidade do carro: alugado com limite de km (lim), alugado com km livre (livre) ou próprio/financiado (proprio).
+  // Sem limite não há excedente; no carro próprio, o custo fixo da semana entra no lugar do aluguel
+  c.tipo=c.tipo==='livre'||c.tipo==='proprio'?c.tipo:'lim';
+  if(c.tipo!=='lim'){c.kmLimite=0;c.kmExced=0}
+  if(c.tipo==='proprio')c.aluguel=custoFixoSemana(c);
+  if(!(c.deslDia>0))c.deslDia=0;
   if(!Array.isArray(c.manut))c.manut=[];
   if(!c.alugSem||typeof c.alugSem!=='object'||Array.isArray(c.alugSem))c.alugSem={};
   if(!(c.odo&&typeof c.odo==='object'&&c.odo.km>0&&c.odo.em))c.odo=null;
@@ -399,27 +420,34 @@ function consumos(c){
   const e=c.consumoEta>0?c.consumoEta:(c.consumoGas>0?c.consumoGas*0.7:0);
   return {g:g,e:e};
 }
-function cfgOk(c){return !!c&&c.aluguel>0&&c.kmLimite>0&&c.precoComb>0&&(c.consumoGas>0||c.consumoEta>0)}
+function cfgOk(c){
+  if(!c||!(c.precoComb>0)||!(c.consumoGas>0||c.consumoEta>0))return false;
+  if(c.tipo==='proprio')return c.kmPlan>0;            // carro próprio: o custo fixo pode ser zero (carro quitado, sem seguro)
+  if(c.tipo==='livre')return c.aluguel>0&&c.kmPlan>0; // km livre: sem limite, as contas partem dos km que o motorista pretende rodar
+  return c.aluguel>0&&c.kmLimite>0;
+}
 
 // km de cada dia a partir do hodômetro: no turno (fim − início) e fora do turno (início − último registro)
 function derivar(dias){
   const ids=Object.keys(dias).sort();const out={};let last=null,manual=0;
   for(const id of ids){
-    const d=dias[id];let km=0,kmPess=0,odo=false;
+    const d=dias[id];let kmDia=0,kmPess=0,odo=false;
     if(d.odoIni>0&&d.odoFim>=d.odoIni){
-      odo=true;km=d.odoFim-d.odoIni;
+      odo=true;kmDia=d.odoFim-d.odoIni;
       if(last!=null){const gap=d.odoIni-last-manual;if(gap>0&&gap<=1500)kmPess=gap} // salto maior ou negativo: carro trocado
       last=d.odoFim;manual=0;
-    }else{km=d.km||0;if(last!=null)manual+=km}
+    }else{kmDia=d.km||0;if(last!=null)manual+=kmDia}
+    // deslocamento de casa até a área de trabalho: sai dos km do dia e é contado à parte, como despesa, não como km de trabalho
+    const desl=Math.min(d.desl>0?Number(d.desl):0,kmDia),km=kmDia-desl;
     const gastos=Array.isArray(d.gastos)?d.gastos:[];
     let desp=(d.alim||0)+(d.outros||0);for(const g of gastos)desp+=(g&&g.valor>0)?g.valor:0;
     // outras fontes de receita além de Uber e 99 (particular, outro aplicativo)
     const receitas=Array.isArray(d.receitas)?d.receitas:[];let outras=0;for(const r of receitas)outras+=(r&&r.valor>0)?r.valor:0;
     // ocorrência do dia (manutenção, imprevisto): parado = não trabalhou; senão, rendeu menos
     const oc=(d.oc&&typeof d.oc==='object'&&d.oc.tipo)?{tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:d.oc.horas>0?d.oc.horas:0}:null;
-    const ativo=((d.uber||0)+(d.n99||0)+outras)>0||km>0||(d.horas||0)>0; // dia com trabalho de verdade
+    const ativo=((d.uber||0)+(d.n99||0)+outras)>0||kmDia>0||(d.horas||0)>0; // dia com trabalho de verdade
     out[id]={uber:d.uber||0,n99:d.n99||0,outras:outras,receitas:receitas,horas:d.horas||0,abast:d.abast||0,abastL:d.abastL>0?d.abastL:0,corridas:d.corridas||0,
-      odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,kmPess:kmPess,kmTot:km+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est,oc:oc,parado:!!(oc&&oc.parado),ativo:ativo};
+      odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,desl:desl,kmPess:kmPess,kmTot:kmDia+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est,oc:oc,parado:!!(oc&&oc.parado),ativo:ativo};
   }
   return out;
 }
@@ -469,7 +497,9 @@ function alugInformado(cfg,inicioSemana){
 function planoDe(cfg,inicioSemana){
   let best=null;for(const h of cfg.planoHist||[]){if(h&&h.ate>=inicioSemana&&(!best||h.ate<best.ate))best=h}
   const p=best||cfg,ov=alugInformado(cfg,inicioSemana),aj=ov!=null;
-  return {aluguel:aj?ov:(p.aluguel||0),aluguelPlano:p.aluguel||0,ajustado:aj,kmLimite:p.kmLimite||0,kmExced:p.kmExced||0};
+  // modalidade que valia na semana; nos registros antigos do histórico, sem esse campo, só existia plano com limite
+  const tipo=p.tipo==='proprio'||p.tipo==='livre'||p.tipo==='lim'?p.tipo:(p.kmLimite>0?'lim':'livre');
+  return {aluguel:aj?ov:(p.aluguel||0),aluguelPlano:p.aluguel||0,ajustado:aj,kmLimite:p.kmLimite||0,kmExced:p.kmExced||0,tipo:tipo};
 }
 // custo de combustível por km: média real dos abastecimentos depois de 3.000 km de histórico, senão a estimativa do plano
 function custoKm(cfg,D){
@@ -483,40 +513,46 @@ function custoKm(cfg,D){
 function minimos(cfg,ckm,alugSemana){
   const alug=alugSemana!=null&&isFinite(alugSemana)&&alugSemana>=0?alugSemana:cfg.aluguel; // aluguel cobrado nesta semana, se informado
   const metaSem=cfg.metaMensal*12/52;
+  const lim=cfg.kmLimite>0; // sem limite de km (km livre ou carro próprio) não existe excedente
   const K=cfg.kmPlan>0?cfg.kmPlan:cfg.kmLimite;
-  const kmTrab=Math.max(1,K-(cfg.kmPessSem||0));
-  const kmExc=Math.max(0,K-cfg.kmLimite),custoExc=kmExc*cfg.kmExced;
+  // deslocamento de casa até a área de trabalho: gasta combustível, mas não é km de trabalho
+  const kmDesl=Math.max(0,Math.min((cfg.deslDia||0)*cfg.diasSem,K-(cfg.kmPessSem||0)));
+  const kmTrab=Math.max(1,K-(cfg.kmPessSem||0)-kmDesl);
+  const kmExc=lim?Math.max(0,K-cfg.kmLimite):0,custoExc=kmExc*cfg.kmExced;
   const despSem=cfg.despDia*cfg.diasSem,combSem=K*ckm;
   const receitaNec=alug+despSem+metaSem+combSem+custoExc;
   const aprov=cfg.aprov>0?cfg.aprov/100:1,horasSem=cfg.diasSem*cfg.horasDia;
   const porKm=receitaNec/kmTrab,porHora=horasSem>0?receitaNec/horasSem:0;
-  return {aluguel:alug,metaSem:metaSem,K:K,kmTrab:kmTrab,kmExc:kmExc,custoExc:custoExc,despSem:despSem,combSem:combSem,receitaNec:receitaNec,
-    aprov:aprov,horasSem:horasSem,porKm:porKm,porHora:porHora,porKmOferta:porKm/aprov,porMinOferta:porHora/60/aprov,kmExtraMin:ckm+cfg.kmExced};
+  return {aluguel:alug,metaSem:metaSem,K:K,kmTrab:kmTrab,kmDesl:kmDesl,combDesl:kmDesl*ckm,kmExc:kmExc,custoExc:custoExc,despSem:despSem,combSem:combSem,receitaNec:receitaNec,
+    aprov:aprov,horasSem:horasSem,porKm:porKm,porHora:porHora,porKmOferta:porKm/aprov,porMinOferta:porHora/60/aprov,kmExtraMin:ckm+(lim?cfg.kmExced:0),semLimite:!lim};
 }
 function somaDias(lista){
-  // n conta só os dias trabalhados; um dia só com ocorrência ou despesa não entra nas médias
-  const s={fat:0,uber:0,n99:0,outras:0,km:0,kmPess:0,kmTot:0,horas:0,desp:0,abast:0,corridas:0,n:0,parados:0,ocs:0};
-  for(const d of lista){s.uber+=d.uber;s.n99+=d.n99;s.outras+=d.outras||0;s.km+=d.km;s.kmPess+=d.kmPess;s.horas+=d.horas;s.desp+=d.desp;s.abast+=d.abast;s.corridas+=d.corridas;
+  // n conta só os dias trabalhados; um dia só com ocorrência ou despesa não entra nas médias.
+  // km = km de trabalho (no turno); desl = deslocamento de casa até a área de trabalho; kmPess = fora do turno
+  const s={fat:0,uber:0,n99:0,outras:0,km:0,desl:0,kmPess:0,kmTot:0,horas:0,desp:0,abast:0,corridas:0,n:0,parados:0,ocs:0};
+  for(const d of lista){s.uber+=d.uber;s.n99+=d.n99;s.outras+=d.outras||0;s.km+=d.km;s.desl+=d.desl||0;s.kmPess+=d.kmPess;s.horas+=d.horas;s.desp+=d.desp;s.abast+=d.abast;s.corridas+=d.corridas;
     if(d.ativo!==false)s.n++;if(d.parado)s.parados++;if(d.oc)s.ocs++}
-  s.fat=s.uber+s.n99+s.outras;s.kmTot=s.km+s.kmPess;return s;
+  s.fat=s.uber+s.n99+s.outras;s.kmTot=s.km+s.desl+s.kmPess;return s;
 }
 function resultadoDia(cfg,ckm,d,plano){
-  const p=plano||cfg;const s=somaDias([d]);const comb=s.km*ckm,combFora=s.kmPess*ckm;
+  const p=plano||cfg;const s=somaDias([d]);const comb=s.km*ckm,combFora=s.kmPess*ckm,combDesl=s.desl*ckm;
   const alug=p.aluguel/(cfg.diasSem>0?cfg.diasSem:7);
-  const lucro=s.fat-comb-combFora-s.desp-alug;
-  return Object.assign(s,{comb:comb,combFora:combFora,alug:alug,lucro:lucro,rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
+  const lucro=s.fat-comb-combFora-combDesl-s.desp-alug;
+  return Object.assign(s,{comb:comb,combFora:combFora,combDesl:combDesl,alug:alug,lucro:lucro,rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
 }
 function resultadoSemana(cfg,ckm,D,inicio){
   const p=planoDe(cfg,inicio);const lista=[];
   for(let i=0;i<7;i++){const id=ymd(addDays(parseYmd(inicio),i));if(D[id])lista.push(Object.assign({id:id},D[id]))}
   const s=somaDias(lista);const metaSem=cfg.metaMensal*12/52;
-  const comb=s.km*ckm,combFora=s.kmPess*ckm;
-  const kmExc=Math.max(0,s.kmTot-p.kmLimite),custoExc=kmExc*p.kmExced;
-  const lucro=s.fat-comb-combFora-s.desp-p.aluguel-custoExc;
-  const kmRest=Math.max(0,p.kmLimite-s.kmTot),falta=metaSem-lucro;
+  const comb=s.km*ckm,combFora=s.kmPess*ckm,combDesl=s.desl*ckm;
+  const lim=p.kmLimite>0;
+  const kmExc=lim?Math.max(0,s.kmTot-p.kmLimite):0,custoExc=kmExc*p.kmExced;
+  const lucro=s.fat-comb-combFora-combDesl-s.desp-p.aluguel-custoExc;
+  // km que restam: do limite do plano ou, sem limite, dos km que o motorista planejou rodar na semana
+  const kmRest=Math.max(0,(lim?p.kmLimite:(cfg.kmPlan||0))-s.kmTot),falta=metaSem-lucro;
   // quanto cada km restante precisa faturar para a semana fechar a meta (já pagando o próprio combustível)
   const precisaKm=kmRest>0?Math.max(0,falta)/kmRest+ckm:null;
-  return Object.assign(s,{lista:lista,plano:p,comb:comb,combFora:combFora,kmExc:kmExc,custoExc:custoExc,lucro:lucro,kmRest:kmRest,falta:falta,
+  return Object.assign(s,{lista:lista,plano:p,semLimite:!lim,comb:comb,combFora:combFora,combDesl:combDesl,kmExc:kmExc,custoExc:custoExc,lucro:lucro,kmRest:kmRest,falta:falta,
     precisaKm:precisaKm,metaSem:metaSem,rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
 }
 // meta de hoje: o que falta da semana dividido pelos dias de trabalho que restam
@@ -526,7 +562,7 @@ function orcamentoDia(cfg,ckm,D,data){
   const diasRest=Math.max(1,Math.min(diasCal,cfg.diasSem-w.n));
   const K=cfg.kmPlan>0?cfg.kmPlan:p.kmLimite;
   const kmRestPlan=Math.max(0,K-w.kmTot);
-  const excPrev=Math.max(0,Math.max(0,Math.max(K,w.kmTot)-p.kmLimite)*p.kmExced-w.custoExc);
+  const excPrev=p.kmLimite>0?Math.max(0,Math.max(0,Math.max(K,w.kmTot)-p.kmLimite)*p.kmExced-w.custoExc):0;
   const receitaRest=(w.metaSem-w.lucro)+kmRestPlan*ckm+cfg.despDia*diasRest+excPrev;
   const fat=Math.max(0,receitaRest/diasRest);
   return {diasRest:diasRest,fat:fat,km:kmRestPlan/diasRest,porHora:cfg.horasDia>0?fat/cfg.horasDia:0,batida:w.metaSem-w.lucro<=0,kmRestLimite:w.kmRest,semana:w};
@@ -538,39 +574,39 @@ function resultadoMes(cfg,ckm,D,ano,mes,hoje){
   let prim=null;for(const id in D){if(!prim||id<prim)prim=id}
   // o aluguel conta por dia corrido, do primeiro lançamento no app até hoje
   const de=prim&&prim>pref+'01'?prim:pref+'01';const ate=hoje<fimMes?hoje:fimMes;
-  let alug=0,corridos=0;
-  if(prim&&de<=ate){for(let d=parseYmd(de);ymd(d)<=ate;d=addDays(d,1)){alug+=planoDe(cfg,weekStart(ymd(d),cfg.inicioSem||0)).aluguel/7;corridos++}}
-  const comb=s.km*ckm,combFora=s.kmPess*ckm;
+  let alug=0,corridos=0,temAlug=false,temProp=false; // temAlug/temProp: o mês teve semanas de aluguel, de carro próprio, ou das duas
+  if(prim&&de<=ate){for(let d=parseYmd(de);ymd(d)<=ate;d=addDays(d,1)){const pp=planoDe(cfg,weekStart(ymd(d),cfg.inicioSem||0));alug+=pp.aluguel/7;corridos++;if(pp.tipo==='proprio')temProp=true;else temAlug=true}}
+  const comb=s.km*ckm,combFora=s.kmPess*ckm,combDesl=s.desl*ckm;
   // excedente: por semana do plano, contado no mês em que a semana começa
   let custoExc=0;const vistos={};
   for(const d of lista){const w=weekStart(d.id,cfg.inicioSem||0);if(vistos[w])continue;vistos[w]=1;if(w.indexOf(pref)===0)custoExc+=resultadoSemana(cfg,ckm,D,w).custoExc}
-  const lucro=s.fat-comb-combFora-s.desp-alug-custoExc;
+  const lucro=s.fat-comb-combFora-combDesl-s.desp-alug-custoExc;
   const diasContados=diasNoMes-(prim&&prim.indexOf(pref)===0?parseYmd(prim).getDate()-1:0);
   const proj=corridos>0?lucro/corridos*diasContados:0;
   // ocorrências do mês e quanto de faturamento elas custaram, pelo ritmo dos dias trabalhados
   const ocs=lista.filter(function(d){return d.oc}).map(function(d){return {id:d.id,tipo:d.oc.tipo,parado:d.oc.parado,nota:d.oc.nota,horas:d.oc.horas}});
   const fatDia=s.n>0?s.fat/s.n:0,rhMes=s.horas>0?s.fat/s.horas:0;let hParc=0;for(const o of ocs){if(!o.parado)hParc+=o.horas||0}
   const perda=s.parados*fatDia+hParc*rhMes;
-  return Object.assign(s,{ocorrencias:ocs,perda:perda,fatDia:fatDia,lista:lista,alug:alug,comb:comb,combFora:combFora,custoExc:custoExc,lucro:lucro,proj:proj,corridos:corridos,diasNoMes:diasNoMes,
+  return Object.assign(s,{ocorrencias:ocs,perda:perda,fatDia:fatDia,lista:lista,alug:alug,temAlug:temAlug,temProp:temProp,comb:comb,combFora:combFora,combDesl:combDesl,custoExc:custoExc,lucro:lucro,proj:proj,corridos:corridos,diasNoMes:diasNoMes,
     rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
 }
 // saldo da operação: soma do que sobrou em cada semana do plano, da primeira semana lançada até a atual.
 // O aluguel entra inteiro no começo de cada semana, como é pago; o combustível entra pelos km rodados.
 function resultadoOperacao(cfg,ckm,D,hoje){
   let prim=null;for(const id in D){if(!prim||id<prim)prim=id}
-  const o={inicio:prim,semanas:[],fat:0,uber:0,n99:0,outras:0,comb:0,desp:0,alug:0,exc:0,km:0,horas:0,dias:0,parados:0,invest:cfg.invest>0?cfg.invest:0,gasto:0,saldo:0};
+  const o={inicio:prim,semanas:[],fat:0,uber:0,n99:0,outras:0,comb:0,combDesl:0,desp:0,alug:0,exc:0,km:0,desl:0,horas:0,dias:0,parados:0,invest:cfg.invest>0?cfg.invest:0,gasto:0,saldo:0};
   if(prim){
     const sd=cfg.inicioSem||0,ultima=weekStart(hoje,sd);let w=weekStart(prim,sd),guard=0,acum=-o.invest;
     while(w<=ultima&&guard<520){
       const r=resultadoSemana(cfg,ckm,D,w);acum+=r.lucro;
       // acum: saldo da operação ao fim de cada semana, para o gráfico de evolução
-      o.semanas.push({inicio:w,lucro:r.lucro,fat:r.fat,n:r.n,km:r.kmTot,kmTurno:r.km,rkm:r.rkm,horas:r.horas,rh:r.rh,aluguel:r.plano.aluguel,acum:acum});
-      o.fat+=r.fat;o.uber+=r.uber;o.n99+=r.n99;o.outras+=r.outras;o.comb+=r.comb+r.combFora;o.desp+=r.desp;o.alug+=r.plano.aluguel;o.exc+=r.custoExc;
-      o.km+=r.kmTot;o.horas+=r.horas;o.dias+=r.n;o.parados+=r.parados;
+      o.semanas.push({inicio:w,lucro:r.lucro,fat:r.fat,n:r.n,km:r.kmTot,kmTurno:r.km,rkm:r.rkm,horas:r.horas,rh:r.rh,aluguel:r.plano.aluguel,tipo:r.plano.tipo,acum:acum});
+      o.fat+=r.fat;o.uber+=r.uber;o.n99+=r.n99;o.outras+=r.outras;o.comb+=r.comb+r.combFora;o.combDesl+=r.combDesl;o.desp+=r.desp;o.alug+=r.plano.aluguel;o.exc+=r.custoExc;
+      o.km+=r.kmTot;o.desl+=r.desl;o.horas+=r.horas;o.dias+=r.n;o.parados+=r.parados;
       w=ymd(addDays(parseYmd(w),7));guard++;
     }
   }
-  o.gasto=o.comb+o.desp+o.alug+o.exc+o.invest;o.saldo=o.fat-o.gasto;
+  o.gasto=o.comb+o.combDesl+o.desp+o.alug+o.exc+o.invest;o.saldo=o.fat-o.gasto;
   return o;
 }
 // hodômetro atual do carro: último registro dos lançamentos, mais os km lançados à mão depois dele.
@@ -639,7 +675,8 @@ function fechamentoMes(cfg,ckm,D,ano,mes,hoje){
 }
 // sobra por semana em cada plano, rodando K km com o mesmo rendimento por km de trabalho
 function compararPlanos(cfg,ckm,K,rkm){
-  const kmTrab=Math.max(0,K-(cfg.kmPessSem||0)),despSem=cfg.despDia*cfg.diasSem;
+  const kmDesl=Math.max(0,Math.min((cfg.deslDia||0)*cfg.diasSem,K-(cfg.kmPessSem||0))); // o deslocamento gasta combustível, mas não rende
+  const kmTrab=Math.max(0,K-(cfg.kmPessSem||0)-kmDesl),despSem=cfg.despDia*cfg.diasSem;
   const todos=[{nome:'Plano atual',aluguel:cfg.aluguel,kmLimite:cfg.kmLimite,kmExced:cfg.kmExced,atual:true,idx:-1}];
   (cfg.planos||[]).forEach(function(p,i){todos.push({nome:String(p.nome||'Plano'),aluguel:p.aluguel||0,kmLimite:p.kmLimite||0,kmExced:p.kmExced||0,atual:false,idx:i})});
   for(const p of todos){p.exc=p.kmLimite>0?Math.max(0,K-p.kmLimite):0;p.custoExc=p.exc*p.kmExced;
@@ -664,7 +701,7 @@ function tabelaBolso(m){
   return {kms:[2,3,4,5,6,8,10,12,15,20,25,30].map(function(k){return {k:k,v:up(k*m.porKmOferta)}}),
           mins:[5,10,15,20,25,30,40,50,60].map(function(t){return {t:t,v:up(t*m.porMinOferta)}})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={ratear,diffDias,lotesDe,totaisLote,resultadoOperacao,alugInformado,odometroAtual,manutencoes,reservaAluguel,consumoReal,fechamentoMes,weekStart,normCfg,consumos,cfgOk,derivar,ultimoOdo,planoDe,custoKm,minimos,resultadoDia,
+if(typeof module!=='undefined'&&module.exports){module.exports={custoFixoSemana,ratear,diffDias,lotesDe,totaisLote,resultadoOperacao,alugInformado,odometroAtual,manutencoes,reservaAluguel,consumoReal,fechamentoMes,weekStart,normCfg,consumos,cfgOk,derivar,ultimoOdo,planoDe,custoKm,minimos,resultadoDia,
   resultadoSemana,orcamentoDia,resultadoMes,compararPlanos,porDiaDaSemana,compararCombustivel,tabelaBolso}}
 </script>
 
@@ -676,6 +713,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const brl=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const brl0=n=>Math.round(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
 const n1=(n,d=0)=>(isFinite(n)?n:0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const nk=n=>n1(n,Math.abs(n-Math.round(n))<0.05?0:1); // km: uma casa só quando o número não é inteiro (deslocamento de 45,5 km)
 function num(v){ if(typeof v==='number')return isFinite(v)&&v>=0?v:0; v=String(v==null?'':v).trim().replace(/[R$\s]/g,'');
   if(v.indexOf(',')>=0)v=v.replace(/\./g,'').replace(',','.'); else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');
   const n=parseFloat(v);return isFinite(n)&&n>=0?n:0 }
@@ -735,7 +773,7 @@ const S={tab:'dia',cfg:null,dias:{},D:{},loaded:{cfg:false,dias:false},data:hoje
   leitura:'',lendo:false,pending:false,accept:'image/*',maxImg:2,maxBytes:0,per:null,addFonte:false,nf:'',
   hist:false,oper:false,bk:{txt:'',out:'',msg:'',conf:false,n:0,soLocal:0},
   alugEd:null,alugV:'',alugMais:false,mnt:{nome:'',cada:'',feito:'',odo:''},mntOk:-1,mntDel:-1,odoEd:false,odoConf:null,fech:null,
-  nv:{repo:'',token:'',msg:'',conf:false,des:false}};
+  nv:{repo:'',token:'',msg:'',conf:false,des:false},deslAp:false,deslMsg:'',deslRod:false};
 let db=null,sample=null,podeImagem=false,useLocal=false;
 const podeCompartilhar=!!(navigator.share&&!window.claude); // folha de compartilhar do telefone, só fora do Claude
 
@@ -762,7 +800,7 @@ function avisoLocal(){
 async function boot(){
   const use=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
   const pr=lsGet('cv_precos',null);if(pr&&typeof pr==='object'){S.precos.p_e=String(pr.p_e||'');S.precos.p_g=String(pr.p_g||'')}
-  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();if(dl.v.f_litros==null)dl.v.f_litros='';S.draft=dl}
+  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();if(dl.v.f_litros==null)dl.v.f_litros='';if(dl.v.f_desl==null)dl.v.f_desl='';S.draft=dl}
   // leitura de prints: só aparece onde esta tela pode enviar imagens ao Claude
   use('sample').then(async s=>{ if(!s)return; const lim=await s.limits().catch(()=>null);
     if(lim&&lim.images){sample=s;podeImagem=true;S.maxImg=Math.max(1,Math.min(4,lim.images.maxCount||1));S.maxBytes=lim.images.maxInputBytes||0;
@@ -812,13 +850,16 @@ const money=(id,label,val,o)=>fld(id,label,val,Object.assign({unit:'R$'},o||{}))
 function verdict(cls,forte,resto){return `<div class="verdict ${cls}">${ic(cls==='good'?'check':cls==='warn'?'alert':'x')}<div><strong>${forte}</strong>${resto?' <span>'+resto+'</span>':''}</div></div>`}
 function stat(rotulo,valor){return `<div class="stat"><span>${rotulo}</span><b>${valor}</b></div>`} // célula de número no cartão de destaque (textos já escapados)
 function vazio(titulo,texto,icon){return `<div class="empty">${ic(icon||'info','big')}<strong>${esc(titulo)}</strong><span>${esc(texto)}</span></div>`}
-function semPlano(){return `<section class="card">${vazio('Falta o seu plano','Preencha aluguel, limite de km e combustível na aba Plano para ver os resultados.','sliders')}</section>`}
+function semPlano(){return `<section class="card">${vazio('Falta o seu plano','Preencha os dados do carro e do combustível na aba Plano para ver os resultados.','sliders')}</section>`}
+const ehProprio=p=>!!p&&p.tipo==='proprio'; // carro próprio ou financiado: o custo fixo da semana entra no lugar do aluguel
+// nome do custo do carro em um período que pode ter semanas de aluguel, de carro próprio, ou das duas (quem trocou de modalidade)
+const rotCusto=(temAlug,temProp)=>temAlug&&temProp?'Aluguel e custo fixo do carro':temProp?'Custo fixo do carro':'Aluguel';
 function navRow(prevId,nextId,titulo,travaProx){return `<section class="card"><div class="daterow"><button class="sq" id="${prevId}" aria-label="Anterior">${ic('left')}</button><h2 class="navt">${esc(titulo)}</h2><button class="sq" id="${nextId}" aria-label="Próximo"${travaProx?' disabled':''}>${ic('right')}</button></div></section>`}
 // primeira semana no app começada no meio: os dias anteriores da semana não estão lançados
 function avisoSemanaIncompleta(){
   const c=S.cfg,hoje=hojeStr(),ini=weekStart(hoje,c.inicioSem||0);let prim=null;for(const id in S.dias){if(!prim||id<prim)prim=id}
   if(!(hoje>ini&&(!prim||prim>ini)))return '';
-  return `<div class="note">A semana do plano começou ${esc(DOW[c.inicioSem||0])}, ${esc(dm(ini))}. Se você rodou nos dias anteriores, lance esses dias também: sem eles, a meta e o limite de km ficam distorcidos.</div>`;
+  return `<div class="note">A semana ${ehProprio(c)?'de trabalho':'do plano'} começou ${esc(DOW[c.inicioSem||0])}, ${esc(dm(ini))}. Se você rodou nos dias anteriores, lance esses dias também: sem eles, ${c.kmLimite>0?'a meta e o limite de km ficam distorcidos':'a meta fica distorcida'}.</div>`;
 }
 
 /* ---------- faixa de instrumentos ---------- */
@@ -873,8 +914,10 @@ function blocoFontes(){ // adicionar uma fonte de receita (particular, outro apl
 function getDraft(){
   if(S.draft&&S.draft.data===S.data&&S.draft.dirty)return S.draft;
   const d=S.dias[S.data]||null;
-  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_horas:'',f_abast:'',f_litros:'',f_corridas:'',g_nome:'',g_valor:''};
+  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_desl:'',f_horas:'',f_abast:'',f_litros:'',f_corridas:'',g_nome:'',g_valor:''};
   let gastos=[],kmManual=false,oc=ocVazia();const rec={};
+  // deslocamento de casa até a área de trabalho: num dia novo vem com o valor do plano; num dia já salvo, com o que foi salvo
+  if(d)v.f_desl=inp(d.desl);else if(S.cfg&&S.cfg.deslDia>0)v.f_desl=inp(S.cfg.deslDia);
   if(d){v.f_uber=inp(d.uber);
     if(d.oc&&typeof d.oc==='object'&&d.oc.tipo)oc={aberta:true,tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:inp(d.oc.horas)};v.f_n99=inp(d.n99);v.f_odoIni=inp(d.odoIni);v.f_odoFim=inp(d.odoFim);v.f_km=inp(d.km);v.f_horas=inp(d.horas);v.f_abast=inp(d.abast);v.f_litros=inp3(d.abastL);v.f_corridas=inp(d.corridas);
     if(Array.isArray(d.gastos))gastos=d.gastos.map(g=>({nome:String((g&&g.nome)||'Outros'),valor:Number(g&&g.valor)||0})).filter(g=>g.valor>0);
@@ -930,14 +973,16 @@ function cardLembretes(){
   const r=reservaAluguel(c,S.D,hoje),quando=DOW[parseYmd(r.vence).getDay()]+', '+dm(r.vence);
   const guarda='Separe '+brl(r.porDia)+' por dia trabalhado'+(r.trabalhados>0?': com '+r.trabalhados+(r.trabalhados>1?' dias trabalhados':' dia trabalhado')+' nesta semana, a reserva já deveria estar em '+brl(r.deveria)+'.':'.');
   let h;
-  if(r.venceHoje)h=lemb('cash','a','Hoje vence o aluguel desta semana: '+brl(r.valorAtual),'O próximo, de '+brl(r.valor)+', vence '+quando+'. '+guarda);
+  // carro próprio: não há vencimento na semana, só a reserva para as contas do carro
+  if(ehProprio(c))h=r.valor>0?lemb('cash','b','Custo fixo do carro: '+brl(r.valor)+' por semana','Parcela, seguro, IPVA e manutenção. '+guarda):'';
+  else if(r.venceHoje)h=lemb('cash','a','Hoje vence o aluguel desta semana: '+brl(r.valorAtual),'O próximo, de '+brl(r.valor)+', vence '+quando+'. '+guarda);
   else if(r.faltam<=1)h=lemb('cash','a','Amanhã vence o aluguel: '+brl(r.valor),guarda);
   else h=lemb('cash','b','Aluguel de '+brl(r.valor)+' vence '+quando,'Faltam '+r.faltam+' dias. '+guarda);
   for(const m of manutencoes(c,odoAgora())){
     if(m.st==='vencida')h+=lemb('wrench','r',m.nome+(m.falta<0?': passou '+n1(-m.falta)+' km do ponto':': chegou a hora'),'Combinado a cada '+n1(m.cada)+' km. Toque para ver a manutenção do carro.','rua');
     else if(m.st==='perto')h+=lemb('wrench','a',m.nome+': faltam '+n1(m.falta)+' km','Toque para ver a manutenção do carro.','rua');
   }
-  return `<section class="card rems">${h}</section>`;
+  return h?`<section class="card rems">${h}</section>`:'';
 }
 function barraData(){
   const hoje=hojeStr(),eHoje=S.data===hoje;
@@ -981,7 +1026,7 @@ function heroMeta(){
     <span class="hs">O que entrar hoje é extra, descontando ${esc(brl(x.ck.v))} de combustível por km.</span></section>`;
   return `<section class="hero"><span class="hl">Meta de hoje · faturar</span><span class="hv">${esc(brl(o.fat))}</span>
     <div class="stats">${stat('Rodar até',esc(n1(o.km))+' km')}${stat('Por hora, em '+esc(hrs(x.c.horasDia))+' h',esc(brl(o.porHora)))}
-    ${stat('Dias de trabalho restantes',String(o.diasRest))}${stat('Limite restante na semana',esc(n1(o.kmRestLimite))+' km')}</div>
+    ${stat('Dias de trabalho restantes',String(o.diasRest))}${o.semana.semLimite?stat('Já rodados na semana',esc(n1(o.semana.kmTot))+' km'):stat('Limite restante na semana',esc(n1(o.kmRestLimite))+' km')}</div>
     ${o.km<=0?'<span class="hs">Os km planejados da semana já foram rodados.</span>':''}</section>${aviso?`<section class="card">${aviso}</section>`:''}`;
 }
 function heroDia(){
@@ -998,7 +1043,7 @@ function heroDia(){
     <div class="stats">${stat('Faturado',esc(brl(r.fat)))}${stat('Rodados',esc(n1(r.kmTot))+' km')}${stat('Por km',esc(brl(r.rkm)))}${stat('Por hora',esc(brl(r.rh)))}</div></section>`;
 }
 function relatorioDia(){
-  const x=ctx(),c=x.c,ck=x.ck,m=x.m,d=S.D[S.data],r=resultadoDia(c,ck.v,d,planoDoDia(S.data));
+  const x=ctx(),c=x.c,ck=x.ck,m=x.m,d=S.D[S.data],pd=planoDoDia(S.data),r=resultadoDia(c,ck.v,d,pd);
   const okKm=r.rkm>=m.porKm,okH=r.rh>=m.porHora,g=gruposGastos([d]),rec=gruposReceita([d]);
   return sec('list','b','Contas do dia',`
   ${d.est?'<div class="note">Valores estimados: este dia veio da divisão dos totais de um período. Edite o lançamento se souber os valores reais.</div>':''}
@@ -1006,9 +1051,10 @@ function relatorioDia(){
   <div class="rows">
     ${rec.length?rec.map(e=>`<div class="row"><span class="k">${esc(e.nome)}</span><span class="v pos">${esc(brl(e.v))}</span></div>`).join(''):`<div class="row"><span class="k">Receitas</span><span class="v">${esc(brl(0))}</span></div>`}
     ${rec.length>1?`<div class="row total"><span class="k">Faturamento</span><span class="v">${esc(brl(r.fat))}</span></div>`:''}
-    <div class="row"><span class="k">Combustível no turno (${esc(n1(r.km))} km × ${esc(brl(ck.v))})</span><span class="v neg">− ${esc(brl(r.comb))}</span></div>
+    <div class="row"><span class="k">Combustível no turno (${esc(nk(r.km))} km × ${esc(brl(ck.v))})</span><span class="v neg">− ${esc(brl(r.comb))}</span></div>
+    ${r.desl>0?`<div class="row"><span class="k">Deslocamento de casa até a área de trabalho (${esc(nk(r.desl))} km)</span><span class="v neg">− ${esc(brl(r.combDesl))}</span></div>`:''}
     ${r.kmPess>0?`<div class="row"><span class="k">Combustível fora do turno (${esc(n1(r.kmPess))} km)</span><span class="v neg">− ${esc(brl(r.combFora))}</span></div>`:''}
-    <div class="row"><span class="k">Aluguel do dia (semana ÷ ${esc(c.diasSem)} dias)</span><span class="v neg">− ${esc(brl(r.alug))}</span></div>
+    ${r.alug>0||!ehProprio(pd)?`<div class="row"><span class="k">${ehProprio(pd)?'Custo fixo do carro no dia':'Aluguel do dia'} (semana ÷ ${esc(c.diasSem)} dias)</span><span class="v neg">− ${esc(brl(r.alug))}</span></div>`:''}
     ${g.map(e=>`<div class="row"><span class="k">${esc(e.nome)}</span><span class="v neg">− ${esc(brl(e.v))}</span></div>`).join('')}
     <div class="row total"><span class="k">Sobrou no dia</span><span class="v ${r.lucro>=0?'pos':'neg'}">${esc(brl(r.lucro))}</span></div>
   </div>
@@ -1027,13 +1073,13 @@ function textoRelatorio(){
   const x=ctx(),c=x.c,ck=x.ck,m=x.m,d=S.D[S.data],ini=weekStart(S.data,c.inicioSem||0),r=resultadoDia(c,ck.v,d,planoDe(c,ini)),w=resultadoSemana(c,ck.v,S.D,ini);
   const g=gruposGastos([d]),rec=gruposReceita([d]);
   return [`Relatório de ${dataBonita(S.data)}`,`Faturamento: ${brl(r.fat)}${rec.length?' ('+rec.map(e=>e.nome+' '+brl(e.v)).join(' | ')+')':''}`,
-    `Km no turno: ${n1(r.km)}${r.kmPess>0?' | fora do turno: '+n1(r.kmPess):''} | Horas: ${hrs(r.horas)}`,
-    `Combustível: ${brl(r.comb+r.combFora)} | Aluguel do dia: ${brl(r.alug)}`,
+    `Km no turno: ${nk(r.km)}${r.desl>0?' | deslocamento: '+nk(r.desl):''}${r.kmPess>0?' | fora do turno: '+n1(r.kmPess):''} | Horas: ${hrs(r.horas)}`,
+    `Combustível: ${brl(r.comb+r.combFora)}${r.desl>0?' | Deslocamento: '+brl(r.combDesl):''} | ${ehProprio(w.plano)?'Custo fixo do carro no dia':'Aluguel do dia'}: ${brl(r.alug)}`,
     g.length?'Despesas: '+g.map(e=>e.nome+' '+brl(e.v)).join(', '):'Despesas: nenhuma',
     d.oc?'Ocorrência: '+ocTexto(d.oc)+(d.oc.nota?'. '+d.oc.nota:''):'',
     `Sobrou no dia: ${brl(r.lucro)}`,
     `R$/km: ${brl(r.rkm)} (mín. ${brl(m.porKm)}) | R$/hora: ${brl(r.rh)} (mín. ${brl(m.porHora)})`,
-    `Semana: ${n1(w.kmTot)} de ${n1(w.plano.kmLimite)} km | sobrou ${brl(w.lucro)} de ${brl(w.metaSem)}`].filter(l=>l).join('\n');
+    `Semana: ${n1(w.kmTot)}${w.semLimite?'':' de '+n1(w.plano.kmLimite)} km | sobrou ${brl(w.lucro)} de ${brl(w.metaSem)}`].filter(l=>l).join('\n');
 }
 function formDia(d){
   const dr=getDraft(),v=dr.v,fontes=fontesDoDia();
@@ -1045,11 +1091,13 @@ function formDia(d){
     <div class="sumline"><span>Total de receitas</span><b id="recTot"></b></div>`;
   rec+=S.addFonte?blocoFontes()+`<button class="linkbtn" id="b_nfHide">Cancelar</button>`
     :`<button class="linkbtn" id="b_nfShow">${ic('plus')}Adicionar outra fonte (particular, outro app)</button>`;
-  // Rodagem
-  const rod=`<div class="grid2">${dr.kmManual?fld('f_km','Km rodados no turno',v.f_km,{unit:'km'})
+  // Rodagem. O deslocamento de casa até a área de trabalho só aparece para quem informou no plano (ou já tem no dia)
+  const comDesl=temDesl(dr);
+  const rod=`<div class="grid2">${dr.kmManual?fld('f_km',comDesl?'Km rodados no dia':'Km rodados no turno',v.f_km,{unit:'km'})
       :fld('f_odoIni','Hodômetro no início',v.f_odoIni,{mode:'numeric',unit:'km'})+fld('f_odoFim','Hodômetro no fim',v.f_odoFim,{mode:'numeric',unit:'km'})}</div>
     <div class="hint big" id="odoLine" role="status"></div>
     <button class="linkbtn" id="b_kmManual">${dr.kmManual?'Usar o hodômetro':'Não anotei o hodômetro'}</button>
+    ${comDesl?`<div class="grid1">${fld('f_desl','Deslocamento de casa até a área de trabalho',v.f_desl,{unit:'km',hint:'Ida e volta no dia. Não conta como km de trabalho: entra como despesa.'+(dr.kmManual?'':' Anote o hodômetro ao sair de casa e ao voltar.')})}</div>`:''}
     <div class="grid2">${fld('f_horas','Horas online',v.f_horas,{unit:'h'})}${fld('f_corridas','Corridas',v.f_corridas,{mode:'numeric',hint:'Opcional'})}</div>`;
   // Combustível
   const comb=`<div class="grid2">${money('f_abast','Abastecimento',v.f_abast,{hint:'Só se abasteceu hoje'})}${fld('f_litros','Litros',v.f_litros,{unit:'L',hint:'Para medir o consumo'})}</div>
@@ -1076,12 +1124,16 @@ function formDia(d){
     ${d?`<button class="danger" id="b_del">${ic('trash')}${S.confirmDel?'Toque de novo para apagar':'Apagar este dia'}</button>`:''}</div></section>`;
   return sec('cash','g','Receitas',rec)+sec('gauge','b','Rodagem',rod)+sec('fuel','a','Combustível',comb)+sec('receipt','r','Despesas',desp)+ocSec+fim;
 }
+function temDesl(dr){return !!(S.cfg&&S.cfg.deslDia>0)||num(dr.v.f_desl)>0}
 function updOdo(){
-  const el=$('#odoLine');if(!el)return;const dr=getDraft();if(dr.kmManual){el.textContent='';return}
+  const el=$('#odoLine');if(!el)return;const dr=getDraft(),desl=temDesl(dr)?num(dr.v.f_desl):0,lim=!!(S.cfg&&S.cfg.kmLimite>0);
+  // com deslocamento informado, mostra quanto do dia foi trabalho
+  const parte=km=>!(desl>0&&km>0)?'':desl>km?' O deslocamento ('+nk(desl)+' km) está maior que os km do dia.':' Sem o deslocamento: '+nk(km-desl)+' km de trabalho.';
+  if(dr.kmManual){el.textContent=parte(num(dr.v.f_km)).trim();return}
   const a=Math.round(num(dr.v.f_odoIni)),z=Math.round(num(dr.v.f_odoFim)),u=ultimoOdo(S.dias,S.data);let t='';
   if(a>0&&z>0&&z<a)t='O hodômetro do fim está menor que o do início.';
-  else if(a>0&&z>=a){t='No turno: '+n1(z-a)+' km.';
-    if(u>0&&a>u&&a-u<=1500)t+=' Fora do turno: '+n1(a-u)+' km, que também contam no limite do plano.'+(a-u>100?' Se ficou algum dia de trabalho sem lançar, lance esse dia para os km irem para o turno certo.':'');
+  else if(a>0&&z>=a){t=(desl>0?'Rodados no dia: ':'No turno: ')+n1(z-a)+' km.'+parte(z-a);
+    if(u>0&&a>u&&a-u<=1500)t+=' Fora do turno: '+n1(a-u)+' km, que também '+(lim?'contam no limite do plano':'gastam combustível')+'.'+(a-u>100?' Se ficou algum dia de trabalho sem lançar, lance esse dia para os km irem para o turno certo.':'');
     else if(u>0&&(a<u||a-u>1500))t+=' O início não bate com o último registro ('+n1(u)+' km): tratado como troca de carro.'}
   else if(u>0&&a===u)t='Início preenchido com o último registro. Corrija se rodou fora do turno.';
   el.textContent=t;
@@ -1101,8 +1153,9 @@ function novoLote(){return Date.now().toString(36)+Math.random().toString(36).sl
 function abrirLote(id){
   const l=lotesDe(S.dias).filter(x=>x.id===id)[0];if(!l)return;
   const t=totaisLote(S.dias,l.dias),rec={};for(const n in t.rec)rec[n]=inp(t.rec[n]);
+  let dsl=0;for(const d of l.dias){const x=S.dias[d];if(x&&x.desl>dsl)dsl=x.desl} // deslocamento por dia já lançado neste período
   S.per={edit:{id:l.id,lote:l.lote,dias:l.dias.slice()},de:l.dias[0],ate:l.dias[l.dias.length-1],off:{},
-    v:{q_uber:inp(t.uber),q_n99:inp(t.n99),q_km:inp(t.km),q_horas:inp(t.horas),q_abast:inp(t.abast),q_desp:inp(t.desp),q_corridas:inp(t.corridas)},
+    v:{q_uber:inp(t.uber),q_n99:inp(t.n99),q_km:inp(t.km),q_desl:inp(dsl),q_horas:inp(t.horas),q_abast:inp(t.abast),q_desp:inp(t.desp),q_corridas:inp(t.corridas)},
     rec:rec,fila:null,salvando:false,total:0,feitos:0,confDel:false};
   S.hist=false;clearErr();S.msg='';render(true);window.scrollTo(0,0);
 }
@@ -1124,7 +1177,7 @@ function renderPeriodo(){
     <div class="hint">Total de cada fonte no período.</div>
     ${S.addFonte?blocoFontes()+'<button class="linkbtn" id="b_nfHide">Cancelar</button>':`<button class="linkbtn" id="b_nfShow">${ic('plus')}Adicionar outra fonte (particular, outro app)</button>`}`;
   const rod=`<div class="grid2">${fld('q_km','Km rodados',v.q_km,{mode:'numeric',unit:'km',hint:'Total do período'})}${fld('q_horas','Horas online',v.q_horas,{unit:'h',hint:'Opcional'})}
-    ${fld('q_corridas','Corridas',v.q_corridas,{mode:'numeric',hint:'Opcional'})}</div>`;
+    ${fld('q_corridas','Corridas',v.q_corridas,{mode:'numeric',hint:'Opcional'})}${temDeslPer()?fld('q_desl','Deslocamento',v.q_desl,{unit:'km',hint:'Por dia, ida e volta de casa'}):''}</div>`;
   const comb=`<div class="grid2">${money('q_abast','Abastecimento',v.q_abast,{hint:'Total gasto com combustível'})}</div>`;
   const desp=`<div class="grid2">${money('q_desp','Outras despesas',v.q_desp,{hint:'Lanche, lavagem, pedágio'})}</div>`;
   const fim=`<section class="card"><div class="hint big" id="perOut" role="status"></div>${errBox('per')}
@@ -1133,11 +1186,13 @@ function renderPeriodo(){
   return sec('cals','b',p.edit?'Editar período':'Vários dias de uma vez',per)+sec('cash','g','Receitas',rec)+sec('gauge','b','Rodagem',rod)+sec('fuel','a','Combustível',comb)+sec('receipt','r','Despesas',desp)+fim;
 }
 function totalRecPeriodo(){const p=S.per;let t=num(p.v.q_uber)+num(p.v.q_n99);for(const n of fontesPeriodo())t+=num(p.rec[n]);return t}
+function temDeslPer(){return !!(S.cfg&&S.cfg.deslDia>0)||num(S.per&&S.per.v.q_desl)>0} // deslocamento por dia, para quem informou no plano
 function updPer(){
   const el=$('#perOut');if(!el||!S.per)return;const p=S.per,n=diasPeriodo().length;
   if(!p.de){el.textContent='Escolha o primeiro dia do período.';return}
   if(!n){el.textContent='Nenhum dia livre selecionado no período.';return}
-  el.textContent=n+(n>1?' dias selecionados':' dia selecionado')+'. Cada dia fica com '+brl(totalRecPeriodo()/n)+' de faturamento e '+n1(num(p.v.q_km)/n)+' km.';
+  const km=num(p.v.q_km)/n,dsl=temDeslPer()?Math.min(num(p.v.q_desl),km):0;
+  el.textContent=n+(n>1?' dias selecionados':' dia selecionado')+'. Cada dia fica com '+brl(totalRecPeriodo()/n)+' de faturamento e '+n1(km)+' km'+(dsl>0?', sendo '+nk(dsl)+' de deslocamento.':'.');
 }
 
 /* ---------- leitura de prints ---------- */
@@ -1244,28 +1299,38 @@ function renderSemana(){
   const x=ctx(),ck=x.ck,m=x.m,ref=S.semRef||hojeStr(),ini=weekStart(ref,c.inicioSem||0),w=resultadoSemana(c,ck.v,S.D,ini),p=w.plano;
   const fim=ymd(addDays(parseYmd(ini),6)),atual=ini===weekStart(hojeStr(),c.inicioSem||0);
   const nav=navRow('b_wprev','b_wnext',dm(ini)+' a '+dm(fim),atual);
+  // carro próprio: o custo fixo da semana entra no lugar do aluguel, e não há valor cobrado para corrigir
+  const prop=ehProprio(p),semLim=w.semLimite,rotCarro=(prop?'Custo fixo do carro':'Aluguel da semana')+(p.ajustado?' <span class="tag nt">valor informado</span>':'');
   if(!w.lista.length&&!atual){
     // semana sem lançamentos dentro da operação: o aluguel dela conta no saldo e pode ser corrigido aqui
     const ps=primeiraSemana(),conta=ps&&ini>=ps;
-    return nav+`<section class="card">${vazio('Nenhum dia lançado nesta semana',conta?'Sem lançamentos, só o aluguel da semana entra no saldo da operação.':'Sem lançamentos não há resultado para mostrar.','cal')}
-      ${conta?`<div class="rows"><div class="row"><span class="k">Aluguel da semana${p.ajustado?' <span class="tag nt">valor informado</span>':''}</span><span class="v neg">− ${esc(brl(p.aluguel))}</span></div></div>${linkAluguel(ini)}`:''}</section>`;
+    return nav+`<section class="card">${vazio('Nenhum dia lançado nesta semana',conta?'Sem lançamentos, só o '+(prop?'custo fixo do carro':'aluguel da semana')+' entra no saldo da operação.':'Sem lançamentos não há resultado para mostrar.','cal')}
+      ${conta?`<div class="rows"><div class="row"><span class="k">${rotCarro}</span><span class="v neg">− ${esc(brl(p.aluguel))}</span></div></div>${prop?'':linkAluguel(ini)}`:''}</section>`;
   }
   const pMeta=m.metaSem>0?Math.max(0,Math.min(100,w.lucro/m.metaSem*100)):0;
   const hcls=w.falta<=0?'good':atual?'':(w.lucro>=0?'warn':'bad');
   let alvo;
-  if(w.falta<=0)alvo=verdict('good','Meta da semana batida.',atual?'Cada km a mais só precisa pagar o próprio custo: '+esc(brl(w.kmRest>0?ck.v:ck.v+p.kmExced))+' por km.':'Sobraram '+esc(brl(-w.falta))+' além da meta.');
+  if(w.falta<=0)alvo=verdict('good','Meta da semana batida.',atual?'Cada km a mais só precisa pagar o próprio custo: '+esc(brl(semLim||w.kmRest>0?ck.v:ck.v+p.kmExced))+' por km.':'Sobraram '+esc(brl(-w.falta))+' além da meta.');
   else if(!atual)alvo=verdict(w.lucro>=0?'warn':'bad','Semana fechada '+(w.lucro>=0?'abaixo da meta':'no prejuízo')+'.','Faltaram '+esc(brl(w.falta))+' para a meta.');
-  else if(w.kmRest>0)alvo=verdict('warn','Para fechar a meta:',esc(brl(w.precisaKm))+' por km rodado nos '+esc(n1(w.kmRest))+' km que restam ('+esc(brl(w.precisaKm/m.aprov))+' por km da oferta).');
+  else if(w.kmRest>0)alvo=verdict('warn','Para fechar a meta:',esc(brl(w.precisaKm))+' por km rodado nos '+esc(n1(w.kmRest))+(semLim?' km que faltam do que você planejou rodar':' km que restam')+' ('+esc(brl(w.precisaKm/m.aprov))+' por km da oferta).');
+  else if(semLim)alvo=verdict('warn','Os km planejados já foram rodados e faltam '+esc(brl(w.falta))+' para a meta.','Cada km a mais custa '+esc(brl(ck.v))+' de combustível. O que a corrida pagar acima disso por km rodado ajuda a fechar a meta.');
   else alvo=verdict('bad','Limite de km atingido e faltam '+esc(brl(w.falta))+'.','Km extra custa '+esc(brl(ck.v+p.kmExced))+' (combustível + excedente). Só compensa corrida acima disso por km rodado.');
-  const hero=`<section class="hero ${hcls}"><span class="hl">Quilometragem do plano</span>${gaugeSvg(w.kmTot,p.kmLimite,w.kmExc)}
+  const stExtra=`${w.desl>0?stat('Deslocamento',esc(nk(w.desl))+' km'):''}${w.kmPess>0?stat('Fora do turno',esc(n1(w.kmPess))+' km'):''}${w.parados>0?stat('Dias parados',String(w.parados)):''}`;
+  // sem limite de km não há o que vigiar no hodômetro: o destaque da semana é quanto sobrou contra a meta
+  const hero=semLim?`<section class="hero ${hcls}"><span class="hl">Sobrou na semana</span><span class="hv">${esc(brl(w.lucro))}</span>
+    <div class="hprog"><i style="width:${pMeta}%"></i></div>
+    <span class="hs">${m.metaSem>0?'<strong>'+esc(n1(pMeta))+'%</strong> da meta de '+esc(brl(m.metaSem))+'.':'Defina a meta de salário na aba Plano.'}</span>
+    <div class="stats">${stat('Rodados',esc(n1(w.kmTot))+' km')}${stat('No turno',esc(nk(w.km))+' km')}${stExtra}</div></section>`
+  :`<section class="hero ${hcls}"><span class="hl">Quilometragem do plano</span>${gaugeSvg(w.kmTot,p.kmLimite,w.kmExc)}
     <div class="stats">${w.kmExc>0?stat('Excedente',esc(n1(w.kmExc))+' km'):stat('Resta do limite',esc(n1(w.kmRest))+' km')}${stat('Sobrou, de '+esc(brl0(m.metaSem)),esc(brl(w.lucro)))}
-    ${w.kmPess>0?stat('Fora do turno',esc(n1(w.kmPess))+' km'):''}${w.parados>0?stat('Dias parados',String(w.parados)):''}</div></section>`;
+    ${stExtra}</div></section>`;
   const contas=sec('list','b','Contas da semana',`${alvo}${atual?avisoSemanaIncompleta():''}
-  <div><div class="row"><span class="k">Meta da semana (${esc(brl(m.metaSem))})</span><span class="v ${w.lucro>=0?'pos':'neg'}">${esc(n1(pMeta))}%</span></div><div class="prog"><i style="width:${pMeta}%"></i></div></div>
+  ${semLim?'':`<div><div class="row"><span class="k">Meta da semana (${esc(brl(m.metaSem))})</span><span class="v ${w.lucro>=0?'pos':'neg'}">${esc(n1(pMeta))}%</span></div><div class="prog"><i style="width:${pMeta}%"></i></div></div>`}
   <div class="rows">
     <div class="row"><span class="k">Faturamento</span><span class="v">${esc(brl(w.fat))}</span></div>
-    <div class="row"><span class="k">Aluguel da semana${p.ajustado?' <span class="tag nt">valor informado</span>':''}</span><span class="v neg">− ${esc(brl(p.aluguel))}</span></div>
+    <div class="row"><span class="k">${rotCarro}</span><span class="v neg">− ${esc(brl(p.aluguel))}</span></div>
     <div class="row"><span class="k">Combustível no turno (${esc(brl(ck.v))}/km)</span><span class="v neg">− ${esc(brl(w.comb))}</span></div>
+    ${w.desl>0?`<div class="row"><span class="k">Deslocamento de casa até a área de trabalho (${esc(nk(w.desl))} km)</span><span class="v neg">− ${esc(brl(w.combDesl))}</span></div>`:''}
     ${w.kmPess>0?`<div class="row"><span class="k">Combustível fora do turno (${esc(n1(w.kmPess))} km)</span><span class="v neg">− ${esc(brl(w.combFora))}</span></div>`:''}
     <div class="row"><span class="k">Despesas do dia a dia</span><span class="v neg">− ${esc(brl(w.desp))}</span></div>
     ${w.custoExc>0?`<div class="row"><span class="k">Km excedente (${esc(n1(w.kmExc))} × ${esc(brl(p.kmExced))})</span><span class="v neg">− ${esc(brl(w.custoExc))}</span></div>`:''}
@@ -1273,7 +1338,7 @@ function renderSemana(){
     <div class="row"><span class="k">R$ por km no turno (mín. ${esc(brl(m.porKm))})</span><span class="v ${w.rkm>=m.porKm?'pos':'neg'}">${esc(brl(w.rkm))}</span></div>
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(m.porHora))})</span><span class="v ${w.rh>=m.porHora?'pos':'neg'}">${esc(brl(w.rh))}</span></div>
     <div class="row"><span class="k">Horas online</span><span class="v">${esc(hrs(w.horas))} h</span></div>
-  </div>${linkAluguel(ini)}`);
+  </div>${prop?'':linkAluguel(ini)}`);
   const rec=gruposReceita(w.lista);
   return nav+hero+contas+cardOcorrencias(w.lista,'Ocorrências da semana')+(rec.length>1?cardGrupos(rec,'cash','g','Receitas por fonte'):'')+cardGrupos(gruposGastos(w.lista),'receipt','r','Despesas por tipo')
     +sec('cal','b','Dias lançados',listaDias(w.lista));
@@ -1326,8 +1391,8 @@ function textoFechamento(ref){
   const sinal=(p,q)=>(p-q>=0?'+ ':'− ')+brl(Math.abs(p-q));
   const L=[(atual?'Fechamento parcial de ':'Fechamento de ')+MESES[ref.m-1]+' de '+ref.a+(atual?' (até '+dm(hoje)+')':''),
     'Faturamento: '+brl(a.fat)+(rec.length?' ('+rec.map(e=>e.nome+' '+brl(e.v)).join(' | ')+')':''),
-    'Dias trabalhados: '+a.n+' | Horas online: '+hrs(a.horas)+' | Km: '+n1(a.kmTot),
-    'Aluguel: '+brl(a.alug)+' | Combustível: '+brl(a.comb+a.combFora)+(a.custoExc>0?' | Km excedente: '+brl(a.custoExc):''),
+    'Dias trabalhados: '+a.n+' | Horas online: '+hrs(a.horas)+' | Km: '+n1(a.kmTot)+(a.desl>0?' (deslocamento: '+nk(a.desl)+')':''),
+    rotCusto(a.temAlug||!a.temProp&&!ehProprio(c),a.temProp)+': '+brl(a.alug)+' | Combustível: '+brl(a.comb+a.combFora)+(a.desl>0?' | Deslocamento: '+brl(a.combDesl):'')+(a.custoExc>0?' | Km excedente: '+brl(a.custoExc):''),
     'Despesas: '+(g.length?g.map(e=>e.nome+' '+brl(e.v)).join(', '):'nenhuma'),
     'Sobrou no mês: '+brl(a.lucro)+(c.metaMensal>0?' ('+n1(a.lucro/c.metaMensal*100)+'% da meta de '+brl(c.metaMensal)+')':''),
     'R$/km: '+brl(a.rkm)+' | R$/hora: '+brl(a.rh)];
@@ -1423,14 +1488,16 @@ function renderOperacao(){
     ${atual.lucro<m.metaSem?`<span class="hs">Batendo a meta desta semana, o saldo chega a <strong>${esc(brl(proj))}</strong>.</span>`:''}</section>`;
   const entrou=sec('cash','g','O que entrou',`<div class="rows">${rec.map(e=>`<div class="row"><span class="k">${esc(e.nome)}</span><span class="v pos">${esc(brl(e.v))}</span></div>`).join('')}
     <div class="row total"><span class="k">Total faturado</span><span class="v">${esc(brl(op.fat))}</span></div></div>`);
+  const temProp=op.semanas.some(s=>s.tipo==='proprio'),temAlug=op.semanas.some(s=>s.tipo!=='proprio');
   const saiu=sec('receipt','r','O que saiu',`<div class="rows">
-    <div class="row"><span class="k">Aluguel (${nSem} ${nSem>1?'semanas':'semana'})</span><span class="v neg">− ${esc(brl(op.alug))}</span></div>
-    <div class="row"><span class="k">Combustível (${esc(n1(op.km))} km × ${esc(brl(ck.v))})</span><span class="v neg">− ${esc(brl(op.comb))}</span></div>
+    <div class="row"><span class="k">${rotCusto(temAlug,temProp)} (${nSem} ${nSem>1?'semanas':'semana'})</span><span class="v neg">− ${esc(brl(op.alug))}</span></div>
+    <div class="row"><span class="k">Combustível (${esc(nk(op.km-op.desl))} km × ${esc(brl(ck.v))})</span><span class="v neg">− ${esc(brl(op.comb))}</span></div>
+    ${op.desl>0?`<div class="row"><span class="k">Deslocamento de casa até a área de trabalho (${esc(nk(op.desl))} km)</span><span class="v neg">− ${esc(brl(op.combDesl))}</span></div>`:''}
     <div class="row"><span class="k">Despesas do dia a dia</span><span class="v neg">− ${esc(brl(op.desp))}</span></div>
     ${op.exc>0?`<div class="row"><span class="k">Km excedente</span><span class="v neg">− ${esc(brl(op.exc))}</span></div>`:''}
     ${op.invest>0?`<div class="row"><span class="k">Caução ou gasto inicial</span><span class="v neg">− ${esc(brl(op.invest))}</span></div>`:''}
     <div class="row total"><span class="k">Total gasto</span><span class="v">${esc(brl(op.gasto))}</span></div></div>
-    <div class="hint">O aluguel entra inteiro no começo de cada semana do plano, como você paga. Por isso o saldo cai na virada da semana e sobe conforme você fatura. O combustível entra pelos km rodados.</div>`);
+    <div class="hint">${temAlug&&temProp?'O aluguel, ou o custo fixo do carro, entra inteiro no começo de cada semana.':temProp?'O custo fixo do carro entra inteiro no começo de cada semana.':'O aluguel entra inteiro no começo de cada semana do plano, como você paga.'} Por isso o saldo cai na virada da semana e sobe conforme você fatura. O combustível entra pelos km rodados.</div>`);
   const semanas=sec('cal','b','Semana a semana',`<div class="daylist hist">${op.semanas.slice().reverse().map(s=>`<button data-sem="${esc(s.inicio)}"><span class="d"><b>${esc(dm(s.inicio))} a ${esc(dm(ymd(addDays(parseYmd(s.inicio),6))))}</b><span class="hint">${s.n} ${s.n===1?'dia lançado':'dias lançados'} · ${esc(brl(s.fat))} · ${esc(n1(s.km))} km${s.kmTurno>0?' · '+esc(brl(s.rkm))+'/km':''} · saldo ${esc(brl(s.acum))}</span></span><span class="n ${s.lucro>=0?'pos':'neg'}">${esc(brl(s.lucro))}</span><span class="n muted">${ic('right')}</span></button>`).join('')}</div>`);
   return hero+cardEvolucao(op,m)+entrou+saiu+semanas;
 }
@@ -1454,8 +1521,9 @@ function renderMes(){
     ${r.parados>0?`<span class="hs">Houve <strong>${r.parados} ${r.parados>1?'dias parados':'dia parado'}</strong> por ocorrências neste mês.</span>`:''}</section>`+
   sec('list','b','Contas do mês',`<div class="rows">
     <div class="row"><span class="k">Faturamento (${esc(r.n)} dias)</span><span class="v">${esc(brl(r.fat))}</span></div>
-    <div class="row"><span class="k">Aluguel (${esc(r.corridos)} dias corridos)</span><span class="v neg">− ${esc(brl(r.alug))}</span></div>
-    <div class="row"><span class="k">Combustível no turno (${esc(n1(r.km))} km)</span><span class="v neg">− ${esc(brl(r.comb))}</span></div>
+    <div class="row"><span class="k">${rotCusto(r.temAlug||!r.temProp&&!ehProprio(c),r.temProp)} (${esc(r.corridos)} dias corridos)</span><span class="v neg">− ${esc(brl(r.alug))}</span></div>
+    <div class="row"><span class="k">Combustível no turno (${esc(nk(r.km))} km)</span><span class="v neg">− ${esc(brl(r.comb))}</span></div>
+    ${r.desl>0?`<div class="row"><span class="k">Deslocamento de casa até a área de trabalho (${esc(nk(r.desl))} km)</span><span class="v neg">− ${esc(brl(r.combDesl))}</span></div>`:''}
     ${r.kmPess>0?`<div class="row"><span class="k">Combustível fora do turno (${esc(n1(r.kmPess))} km)</span><span class="v neg">− ${esc(brl(r.combFora))}</span></div>`:''}
     <div class="row"><span class="k">Despesas do dia a dia</span><span class="v neg">− ${esc(brl(r.desp))}</span></div>
     ${r.custoExc>0?`<div class="row"><span class="k">Km excedente</span><span class="v neg">− ${esc(brl(r.custoExc))}</span></div>`:''}
@@ -1475,7 +1543,8 @@ const SUG_MANUT=[['Revisão',10000],['Troca de óleo',10000],['Rodízio de pneus
 function odoAgora(){return odometroAtual(S.dias,S.cfg?S.cfg.odo:null)}
 function cardManutencao(){
   const c=S.cfg,odo=odoAgora(),itens=manutencoes(c,odo),f=S.mnt,sug=SUG_MANUT.filter(s=>!temNome(itens.map(m=>m.nome),s[0]));
-  let h=`<div class="hint big">Para não perder a revisão combinada com a locadora nem a troca de óleo. O app acompanha pelo hodômetro dos seus lançamentos e avisa na aba Dia quando estiver chegando.</div>`;
+  const prop=ehProprio(c);
+  let h=`<div class="hint big">Para não perder a revisão${prop?'':' combinada com a locadora'} nem a troca de óleo. O app acompanha pelo hodômetro dos seus lançamentos e avisa na aba Dia quando estiver chegando.</div>`;
   if(S.odoEd||!(odo>0))h+=`<div class="edbox">${fld('m_odo','Hodômetro do carro agora',f.odo,{mode:'numeric',unit:'km',hint:odo>0?'':'O app ainda não tem nenhuma leitura do hodômetro.'})}
     ${errBox('odo')}<div class="stack"><button id="b_odoSalvar">${ic('check')}${S.odoConf!=null?'Toque de novo para confirmar':'Salvar hodômetro'}</button>${odo>0?'<button class="linkbtn" id="b_odoCancel">Cancelar</button>':''}</div></div>`;
   else h+=`<div><div class="sumline"><span>Hodômetro pelo app</span><b>${esc(n1(odo))} km</b></div><button class="linkbtn" id="b_odoEd">Corrigir o hodômetro</button></div>`;
@@ -1490,7 +1559,7 @@ function cardManutencao(){
   h+=`<h3>${itens.length?'Acompanhar outro item':'O que acompanhar'}</h3>
     ${sug.length?`<div class="chips">${sug.map(s=>`<button class="chip" data-sugm="${esc(s[0])}">${esc(s[0])}</button>`).join('')}</div>`:''}
     <div class="grid1">${fld('m_nome','Item',f.nome,{txt:true,ph:'Ex.: Troca de óleo'})}</div>
-    <div class="grid2">${fld('m_cada','Fazer a cada',f.cada,{mode:'numeric',unit:'km',hint:'Confira com a locadora'})}${fld('m_feito','Última vez com',f.feito,{mode:'numeric',unit:'km',hint:'Em branco: feito agora'})}</div>
+    <div class="grid2">${fld('m_cada','Fazer a cada',f.cada,{mode:'numeric',unit:'km',hint:prop?'Veja no manual do carro':'Confira com a locadora'})}${fld('m_feito','Última vez com',f.feito,{mode:'numeric',unit:'km',hint:'Em branco: feito agora'})}</div>
     ${errBox('manut')}<button id="b_mntAdd">${ic('plus')}Adicionar item</button>`;
   return sec('wrench','b','Manutenção do carro',h);
 }
@@ -1536,24 +1605,64 @@ function updFuel(){
 }
 
 /* ---------- aba Plano ---------- */
-const CF=['aluguel','kmLimite','kmExced','precoComb','consumoGas','consumoEta','metaMensal','kmPlan','kmPessSem','diasSem','horasDia','despDia','aprov','invest'];
+const CF=['aluguel','kmLimite','kmExced','precoComb','consumoGas','consumoEta','metaMensal','kmPlan','kmPessSem','diasSem','horasDia','despDia','aprov','invest','parcela','seguro','ipva','manutMes','deslDia'];
+// modalidades do carro: cada uma mostra os seus campos no plano
+const TIPOS=[['lim','Alugado com limite de km','Aluguel por semana, com o km excedente cobrado à parte.'],
+  ['livre','Alugado com km livre','Aluguel fixo por semana, sem limite de quilometragem.'],
+  ['proprio','Próprio ou financiado','Parcela, seguro, IPVA e manutenção no lugar do aluguel.']];
 function getDraftCfg(){
   if(S.draftCfg&&S.draftCfg.dirty)return S.draftCfg;
   const c=normCfg(S.cfg),v={};for(const k of CF)v['c_'+k]=inp(c[k]);
   v.c_inicioSem=String(c.inicioSem||0);v.c_combTipo=c.combTipo==='etanol'?'etanol':'gasolina';
+  v.c_tipo=S.cfg?c.tipo:''; // quem está começando escolhe a modalidade antes de ver os campos
+  if(c.tipo==='proprio')v.c_aluguel=''; // no carro próprio o aluguel guardado é o custo fixo calculado, não um valor digitado
   S.draftCfg={v:v,dirty:false};return S.draftCfg;
 }
 function syncCfg(){const dc=getDraftCfg();for(const k in dc.v){const el=document.getElementById(k);if(el&&el.value!==dc.v[k]){dc.v[k]=el.value;dc.dirty=true}}return dc}
+function updCarro(){ // carro próprio: mostra o custo fixo da semana conforme os valores são digitados
+  const el=$('#carroLine');if(!el)return;const v=getDraftCfg().v;
+  const f={parcela:num(v.c_parcela),seguro:num(v.c_seguro),ipva:num(v.c_ipva),manutMes:num(v.c_manutMes)},s=custoFixoSemana(f);
+  el.textContent=s>0?'Custo fixo do carro: '+brl(s)+' por semana ('+brl(f.parcela+f.seguro+f.manutMes+f.ipva/12)+' por mês). É esse valor que entra nas contas no lugar do aluguel.'
+    :'Sem custo fixo informado, as contas consideram só o combustível e as despesas do dia a dia.';
+}
+// dias lançados antes de existir o deslocamento: nenhum km deles foi separado como deslocamento
+function kmDoDia(d){return d&&d.odoIni>0&&d.odoFim>=d.odoIni?d.odoFim-d.odoIni:((d&&d.km)||0)}
+function diasSemDesl(){const out=[];for(const id in S.dias){const d=S.dias[id];if(d&&d.desl==null&&kmDoDia(d)>0)out.push(id)}return out.sort()}
+function blocoDeslAntigos(){
+  const c=S.cfg,ok=S.deslMsg?`<div class="ok" role="status">${ic('check')}<span>${esc(S.deslMsg)}</span></div>`:'';
+  if(!c||!(c.deslDia>0))return '';
+  const n=diasSemDesl().length;if(!n)return ok;
+  return `<h3>Deslocamento nos dias já lançados</h3>
+    <div class="note">${n>1?'Há '+n+' dias lançados':'Há 1 dia lançado'} sem o deslocamento separado. ${n>1?'Neles':'Nele'}, todos os km contam como trabalho.</div>${errBox('desl')}
+    ${S.deslRod?'<button disabled>Aplicando o deslocamento…</button>':`<button id="b_deslAplicar">${S.deslAp?'Toque de novo para aplicar a '+n+(n>1?' dias':' dia'):'Aplicar '+esc(nk(c.deslDia))+' km por dia a '+(n>1?'esses dias':'esse dia')}</button>`}
+    <div class="hint">O total rodado e o que sobrou em cada dia não mudam. Muda o R$ por km de trabalho, e o deslocamento passa a aparecer como despesa.</div>`;
+}
 function renderPlano(){
-  const v=getDraftCfg().v,fontes=fontesAtivas();
+  const v=getDraftCfg().v,fontes=fontesAtivas(),t=v.c_tipo;
   let h=S.msg?`<section class="card"><div class="ok" role="status">${ic('check')}<span>${esc(S.msg)}</span></div></section>`:'';
-  h+=sec('sliders','b','Plano de locação',`<div class="grid2">
+  const semana=`<div class="field"><label for="c_inicioSem">Semana começa na</label><select id="c_inicioSem">${DOW.map((d,i)=>`<option value="${i}"${String(i)===v.c_inicioSem?' selected':''}>${esc(d)}</option>`).join('')}</select>${t==='proprio'?'<div class="hint">Sua semana de trabalho</div>':t==='livre'?'<div class="hint">Dia da cobrança do aluguel</div>':''}</div>`;
+  let carro=`<div class="opts" role="group" aria-label="Como é o seu carro">${TIPOS.map(o=>`<button class="opt" data-tipo="${o[0]}" aria-pressed="${t===o[0]?'true':'false'}"><span class="opt-m">${t===o[0]?ic('check'):''}</span><span class="opt-t"><b>${o[1]}</b><span class="hint">${o[2]}</span></span></button>`).join('')}</div>`;
+  if(t==='lim')carro+=`<div class="grid2">
     ${money('c_aluguel','Aluguel por semana',v.c_aluguel)}
     ${fld('c_kmLimite','Limite por semana',v.c_kmLimite,{mode:'numeric',unit:'km'})}
     ${money('c_kmExced','Km excedente',v.c_kmExced,{hint:'Preço de cada km além do limite'})}
-    <div class="field"><label for="c_inicioSem">Semana começa na</label><select id="c_inicioSem">${DOW.map((d,i)=>`<option value="${i}"${String(i)===v.c_inicioSem?' selected':''}>${esc(d)}</option>`).join('')}</select></div>
-    ${money('c_invest','Gasto inicial',v.c_invest,{hint:'Caução e outros gastos para começar. Opcional'})}</div>
-    ${cfgOk(S.cfg)?'<div class="hint big">A locadora cobrou um valor diferente em alguma semana? Não mude o aluguel aqui: informe em <strong>Aluguel de cada semana</strong>, mais abaixo.</div>':''}`);
+    ${semana}
+    ${money('c_invest','Gasto inicial',v.c_invest,{hint:'Caução e outros gastos para começar. Opcional'})}</div>`;
+  else if(t==='livre')carro+=`<div class="grid2">
+    ${money('c_aluguel','Aluguel por semana',v.c_aluguel,{hint:'Valor fixo, sem km excedente'})}
+    ${semana}
+    ${money('c_invest','Gasto inicial',v.c_invest,{hint:'Caução e outros gastos para começar. Opcional'})}</div>`;
+  else if(t==='proprio')carro+=`<div class="grid2">
+    ${money('c_parcela','Parcela por mês',v.c_parcela,{hint:'Quitado: deixe em branco'})}
+    ${money('c_seguro','Seguro por mês',v.c_seguro)}
+    ${money('c_ipva','IPVA e licenciamento',v.c_ipva,{hint:'Soma do ano'})}
+    ${money('c_manutMes','Manutenção por mês',v.c_manutMes,{hint:'Reserva para revisão, óleo e pneus'})}
+    ${semana}
+    ${money('c_invest','Gasto inicial',v.c_invest,{hint:'Entrada e documentação. Opcional'})}</div>
+    <div class="hint big" id="carroLine" role="status"></div>`;
+  else carro+=`<div class="hint big">Escolha uma das opções para ver os campos do seu caso.</div>`;
+  if(cfgOk(S.cfg)&&!ehProprio(S.cfg)&&t!=='proprio')carro+='<div class="hint big">A locadora cobrou um valor diferente em alguma semana? Não mude o aluguel aqui: informe em <strong>Aluguel de cada semana</strong>, mais abaixo.</div>';
+  h+=sec('sliders','b','Seu carro',carro);
   h+=sec('fuel','a','Combustível',`<div class="grid2">
     <div class="field"><label for="c_combTipo">Você abastece com</label><select id="c_combTipo"><option value="gasolina"${v.c_combTipo==='gasolina'?' selected':''}>gasolina</option><option value="etanol"${v.c_combTipo==='etanol'?' selected':''}>etanol</option></select></div>
     ${money('c_precoComb','Preço do litro',v.c_precoComb,{hint:'Do combustível que você usa'})}
@@ -1561,19 +1670,23 @@ function renderPlano(){
     ${fld('c_consumoEta','Consumo no etanol',v.c_consumoEta,{unit:'km/L',hint:'Em branco: 70% da gasolina'})}</div>`);
   let rot=`<div class="grid2">
     ${money('c_metaMensal','Meta de salário',v.c_metaMensal,{hint:'Por mês, limpo para você'})}
-    ${fld('c_kmPlan','Km a rodar na semana',v.c_kmPlan,{mode:'numeric',unit:'km',hint:'Acima do limite entra o excedente'})}
-    ${fld('c_kmPessSem','Uso pessoal',v.c_kmPessSem,{mode:'numeric',unit:'km',hint:'Por semana: casa, passeios'})}
+    ${fld('c_kmPlan','Km a rodar na semana',v.c_kmPlan,{mode:'numeric',unit:'km',hint:t==='lim'||!t?'Acima do limite entra o excedente':'Tudo o que você roda, com o deslocamento'})}
+    ${fld('c_kmPessSem','Uso pessoal',v.c_kmPessSem,{mode:'numeric',unit:'km',hint:'Por semana: passeios, mercado'})}
+    ${fld('c_deslDia','Deslocamento por dia',v.c_deslDia,{unit:'km',hint:'Ida e volta de casa até a área de trabalho'})}
     ${money('c_despDia','Despesas por dia',v.c_despDia,{hint:'Média de lanche, água, lavagem'})}
     ${fld('c_diasSem','Dias por semana',v.c_diasSem,{mode:'numeric',hint:'Dias de trabalho'})}
     ${fld('c_horasDia','Horas online por dia',v.c_horasDia,{unit:'h'})}
-    ${fld('c_aprov','Aproveitamento',v.c_aprov,{unit:'%',hint:'Parte do km e do tempo que aparece nas ofertas'})}</div>`;
-  if(S.pendCfg)rot+=verdict('warn','O aluguel, o limite ou o excedente mudaram.','O que aconteceu?')+
-    `<div class="stack"><button id="b_cfgCorrigir">Corrigi um erro</button><button id="b_cfgMudei">Mudei de plano</button></div>
-    <div class="hint big">“Corrigi um erro” recalcula todas as semanas. “Mudei de plano” vale desta semana em diante e mantém as semanas anteriores como estavam.</div>
-    <button class="linkbtn" id="b_cfgCancel">Cancelar</button>`;
+    ${fld('c_aprov','Aproveitamento',v.c_aprov,{unit:'%',hint:'Parte do km e do tempo que aparece nas ofertas'})}</div>
+    <div class="hint big">Mora longe de onde trabalha? Informe o <strong>deslocamento por dia</strong>: esses km deixam de contar como trabalho e passam a aparecer como despesa nas contas. Se esse trajeto estava somado no uso pessoal, tire de lá para não contar duas vezes.</div>`;
+  if(S.pendCfg){const pc=S.pendCfg,mudouTipo=pc.tipo!==S.cfg.tipo;
+    rot+=verdict('warn',mudouTipo?'A modalidade do carro mudou.':pc.tipo==='proprio'?'O custo fixo do carro mudou.':pc.tipo==='livre'?'O aluguel mudou.':'O aluguel, o limite ou o excedente mudaram.','O que aconteceu?')+
+    `<div class="stack"><button id="b_cfgCorrigir">Corrigi um erro</button><button id="b_cfgMudei">Mudei de carro ou de plano</button></div>
+    <div class="hint big">“Corrigi um erro” recalcula todas as semanas. “Mudei de carro ou de plano” vale desta semana em diante e mantém as semanas anteriores como estavam.${pc.tipo!=='proprio'?' Se a troca foi no meio da semana, informe depois o valor pago nela em Aluguel de cada semana.':''}</div>
+    <button class="linkbtn" id="b_cfgCancel">Cancelar</button>`}
   else rot+=`${errBox('cfg')}<button class="primary" id="b_cfg">${ic('check')}Salvar plano</button>`;
+  rot+=blocoDeslAntigos();
   h+=sec('target','g','Rotina e meta',rot);
-  if(cfgOk(S.cfg))h+=cardAluguelSemanas();
+  if(cfgOk(S.cfg)&&!ehProprio(S.cfg))h+=cardAluguelSemanas();
   h+=sec('cash','g','Fontes de receita',`<div class="hint big">Uber e 99 já vêm no lançamento. Cadastre aqui as outras, como corridas particulares ou outro aplicativo: cada uma vira um campo na seção Receitas.</div>
     <div>${['Uber','99'].map(n=>`<div class="gasto"><span class="gn">${n}</span><span class="hint">fixa</span><span></span></div>`).join('')}
     ${fontes.map((n,i)=>`<div class="gasto"><span class="gn">${esc(n)}</span><span></span><button class="rm" data-rmfonte="${i}" aria-label="Remover ${esc(n)}">${ic('x')}</button></div>`).join('')}</div>
@@ -1601,17 +1714,19 @@ function limparDia(d){
   if(nn(d.alim)>0)o.gastos.push({nome:'Alimentação',valor:r2(nn(d.alim))});if(nn(d.outros)>0)o.gastos.push({nome:'Outros',valor:r2(nn(d.outros))});
   if(nn(d.odoIni)>0&&nn(d.odoFim)>=nn(d.odoIni)){o.odoIni=Math.round(nn(d.odoIni));o.odoFim=Math.round(nn(d.odoFim))}else if(nn(d.km)>0)o.km=r2(nn(d.km));
   const al=Math.round(nn(d.abastL)*1000)/1000;if(al>0)o.abastL=Math.min(500,al);
+  const kd=kmDoDia(o);if(d.desl!=null&&isFinite(Number(d.desl))&&kd>0)o.desl=Math.min(r2(nn(d.desl)),kd); // deslocamento: nunca maior que os km do dia
   if(d.est)o.est=true;if(d.lote)o.lote=String(d.lote).slice(0,24);
   if(d.oc&&typeof d.oc==='object'&&d.oc.tipo){o.oc={tipo:String(d.oc.tipo).slice(0,30),parado:!!d.oc.parado,nota:String(d.oc.nota||'').slice(0,200)};if(!o.oc.parado&&nn(d.oc.horas)>0)o.oc.horas=Math.min(24,r2(nn(d.oc.horas)))}
   return o;
 }
 function limparCfg(c){
-  const b=normCfg(c);
-  return {aluguel:r2(nn(b.aluguel)),kmLimite:Math.round(nn(b.kmLimite)),kmExced:r2(nn(b.kmExced)),inicioSem:Math.min(6,Math.max(0,Math.round(nn(b.inicioSem)))),combTipo:b.combTipo==='etanol'?'etanol':'gasolina',
+  const b=normCfg(c),tp=x=>x==='proprio'||x==='livre'||x==='lim';
+  return {tipo:b.tipo,parcela:r2(nn(b.parcela)),seguro:r2(nn(b.seguro)),ipva:r2(nn(b.ipva)),manutMes:r2(nn(b.manutMes)),deslDia:Math.min(1000,r2(nn(b.deslDia))),
+    aluguel:r2(nn(b.aluguel)),kmLimite:Math.round(nn(b.kmLimite)),kmExced:r2(nn(b.kmExced)),inicioSem:Math.min(6,Math.max(0,Math.round(nn(b.inicioSem)))),combTipo:b.combTipo==='etanol'?'etanol':'gasolina',
     precoComb:r2(nn(b.precoComb)),consumoGas:r2(nn(b.consumoGas)),consumoEta:r2(nn(b.consumoEta)),metaMensal:r2(nn(b.metaMensal)),kmPlan:Math.round(nn(b.kmPlan)),kmPessSem:Math.round(nn(b.kmPessSem)),
     diasSem:Math.min(7,Math.max(1,Math.round(nn(b.diasSem))||6)),horasDia:Math.min(24,nn(b.horasDia)||10),despDia:r2(nn(b.despDia)),aprov:Math.min(100,Math.max(10,nn(b.aprov)||70)),invest:r2(nn(b.invest)),
     planos:(Array.isArray(b.planos)?b.planos:[]).slice(0,8).map(p=>({nome:String((p&&p.nome)||'Plano').slice(0,30),aluguel:r2(nn(p&&p.aluguel)),kmLimite:Math.round(nn(p&&p.kmLimite)),kmExced:r2(nn(p&&p.kmExced))})),
-    planoHist:(Array.isArray(b.planoHist)?b.planoHist:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(String(h.ate))).slice(-12).map(h=>({ate:String(h.ate),aluguel:r2(nn(h.aluguel)),kmLimite:Math.round(nn(h.kmLimite)),kmExced:r2(nn(h.kmExced))})),
+    planoHist:(Array.isArray(b.planoHist)?b.planoHist:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(String(h.ate))).slice(-12).map(h=>Object.assign({ate:String(h.ate),aluguel:r2(nn(h.aluguel)),kmLimite:Math.round(nn(h.kmLimite)),kmExced:r2(nn(h.kmExced))},tp(h.tipo)?{tipo:h.tipo}:{})),
     fontes:(b.fontes||[]).map(x=>String(x).trim().slice(0,20)).filter(x=>x).slice(0,6),
     manut:(Array.isArray(b.manut)?b.manut:[]).map(m=>({nome:String((m&&m.nome)||'').trim().slice(0,30)||'Item',cada:Math.min(200000,Math.round(nn(m&&m.cada))),feitoKm:Math.round(nn(m&&m.feitoKm))})).filter(m=>m.cada>0).slice(0,12),
     alugSem:limparAlug(b.alugSem),
@@ -1629,15 +1744,17 @@ function lerBackup(txt){
   for(const id in o.dias){if(n>=1500)break;if(!/^\d{4}-\d{2}-\d{2}$/.test(id))continue;const d=limparDia(o.dias[id]);if(d){dias[id]=d;n++}}
   const cfg=o.cfg&&typeof o.cfg==='object'?limparCfg(o.cfg):null;
   if(!n&&!cfg)return {erro:'A cópia está vazia.'};
-  return {dias:dias,cfg:cfg,n:n,tem:cfg?{manut:Array.isArray(o.cfg.manut),odo:Object.prototype.hasOwnProperty.call(o.cfg,'odo')}:null};
+  const tem=k=>Object.prototype.hasOwnProperty.call(o.cfg,k);
+  return {dias:dias,cfg:cfg,n:n,tem:cfg?{manut:Array.isArray(o.cfg.manut),odo:tem('odo'),desl:tem('deslDia')}:null};
 }
 // plano que vem de uma cópia: os aluguéis informados por semana se juntam (na mesma semana vale o da cópia),
-// e o que uma cópia antiga não traz (manutenção, leitura do hodômetro) continua como está neste aparelho
+// e o que uma cópia antiga não traz (manutenção, leitura do hodômetro, deslocamento por dia) continua como está neste aparelho
 function juntarCfg(local,r){
   const c=Object.assign({},r.cfg);if(!local)return c;const l=normCfg(local);
   c.alugSem=limparAlug(Object.assign({},l.alugSem,c.alugSem));
   if(!r.tem.manut)c.manut=l.manut;
   if(!r.tem.odo)c.odo=l.odo;
+  if(!r.tem.desl)c.deslDia=l.deslDia;
   return c;
 }
 function cardBackup(){
@@ -1756,16 +1873,17 @@ function cardNuvem(){
 function cardDeOndeVem(){
   const x=ctx(),c=x.c,ck=x.ck,m=x.m;
   return sec('gauge','b','De onde vem o mínimo',`<div class="hint big">Conta de uma semana rodando ${esc(n1(m.K))} km.</div><div class="rows">
-    <div class="row"><span class="k">Aluguel${Math.abs(m.aluguel-c.aluguel)>=0.005?' (valor cobrado nesta semana)':''}</span><span class="v">${esc(brl(m.aluguel))}</span></div>
-    <div class="row"><span class="k">Combustível (${esc(brl(ck.v))}/km, ${ck.real?'média real':'estimativa'})</span><span class="v">${esc(brl(m.combSem))}</span></div>
+    <div class="row"><span class="k">${ehProprio(c)?'Custo fixo do carro':'Aluguel'}${Math.abs(m.aluguel-c.aluguel)>=0.005?' (valor cobrado nesta semana)':''}</span><span class="v">${esc(brl(m.aluguel))}</span></div>
+    <div class="row"><span class="k">Combustível${m.kmDesl>0?' sem o deslocamento':''} (${esc(brl(ck.v))}/km, ${ck.real?'média real':'estimativa'})</span><span class="v">${esc(brl(m.combSem-m.combDesl))}</span></div>
+    ${m.kmDesl>0?`<div class="row"><span class="k">Deslocamento de casa até a área de trabalho (${esc(nk(m.kmDesl))} km)</span><span class="v">${esc(brl(m.combDesl))}</span></div>`:''}
     <div class="row"><span class="k">Despesas (${esc(c.diasSem)} dias)</span><span class="v">${esc(brl(m.despSem))}</span></div>
     ${m.custoExc>0?`<div class="row"><span class="k">Km excedente (${esc(n1(m.kmExc))} km)</span><span class="v">${esc(brl(m.custoExc))}</span></div>`:''}
     <div class="row"><span class="k">Seu salário da semana (meta × 12 ÷ 52)</span><span class="v">${esc(brl(m.metaSem))}</span></div>
     <div class="row total"><span class="k">Precisa faturar na semana</span><span class="v">${esc(brl(m.receitaNec))}</span></div>
-    <div class="row"><span class="k">÷ ${esc(n1(m.kmTrab))} km no turno${c.kmPessSem>0?' (sem o uso pessoal)':''}</span><span class="v">${esc(brl(m.porKm))}/km</span></div>
+    <div class="row"><span class="k">÷ ${esc(nk(m.kmTrab))} km no turno${c.kmPessSem>0&&m.kmDesl>0?' (sem o uso pessoal e o deslocamento)':c.kmPessSem>0?' (sem o uso pessoal)':m.kmDesl>0?' (sem o deslocamento)':''}</span><span class="v">${esc(brl(m.porKm))}/km</span></div>
     <div class="row"><span class="k">÷ ${esc(n1(c.aprov))}% de aproveitamento, por km da oferta</span><span class="v">${esc(brl(m.porKmOferta))}/km</span></div>
     <div class="row"><span class="k">÷ ${esc(n1(m.horasSem))} horas online</span><span class="v">${esc(brl(m.porHora))}/h</span></div>
-    <div class="row"><span class="k">Km além do limite só compensa acima de</span><span class="v">${esc(brl(m.kmExtraMin))}/km</span></div>
+    ${m.semLimite?'':`<div class="row"><span class="k">Km além do limite só compensa acima de</span><span class="v">${esc(brl(m.kmExtraMin))}/km</span></div>`}
   </div>${ck.real?`<div class="hint">Pela estimativa do plano o combustível seria ${esc(brl(ck.est))}/km.</div>`:''}`);
 }
 function simDefaults(){const x=ctx();let km=0,fat=0;for(const id in S.D){km+=S.D[id].km;fat+=S.D[id].uber+S.D[id].n99+S.D[id].outras}
@@ -1782,12 +1900,12 @@ function cardComparador(){
 }
 function updSim(){
   const out=$('#simOut');if(!out||!cfgOk(S.cfg))return;const x=ctx(),def=simDefaults();
-  const K=num(S.sim.s_km)||def.km,rkm=num(S.sim.s_rkm)||def.rkm,r=compararPlanos(x.c,x.ck.v,K,rkm),atual=r.filter(p=>p.atual)[0];
-  out.innerHTML=r.map((p,i)=>{const dif=p.sobra-atual.sobra;
-    return `<div class="plan"><div class="plan-top"><span class="pn">${esc(p.nome)}${i===0&&r.length>1?'<span class="pill">melhor</span>':''}</span><span class="pv num ${p.sobra>=0?'pos':'neg'}">${esc(brl(p.sobra))}/sem</span></div>
-    <div class="small muted">${esc(brl(p.aluguel))} por semana · ${p.kmLimite>0?esc(n1(p.kmLimite))+' km':'km livre'}${p.kmLimite>0?' · excedente '+esc(brl(p.kmExced))+'/km':''}. Por mês: ${esc(brl(p.sobraMes))}.${p.exc>0?' Com '+esc(n1(K))+' km, o excedente custa '+esc(brl(p.custoExc))+'.':''}${!p.atual?' '+(dif>=0?'+':'−')+' '+esc(brl(Math.abs(dif)))+' por semana em relação ao atual.':''}</div>
+  const K=num(S.sim.s_km)||def.km,rkm=num(S.sim.s_rkm)||def.rkm,r=compararPlanos(x.c,x.ck.v,K,rkm),atual=r.filter(p=>p.atual)[0],prop=ehProprio(x.c);
+  out.innerHTML=r.map((p,i)=>{const dif=p.sobra-atual.sobra,meu=p.atual&&prop; // carro próprio: a linha "atual" é o próprio carro, com o custo fixo no lugar do aluguel
+    return `<div class="plan"><div class="plan-top"><span class="pn">${esc(meu?'Seu carro hoje':p.nome)}${i===0&&r.length>1?'<span class="pill">melhor</span>':''}</span><span class="pv num ${p.sobra>=0?'pos':'neg'}">${esc(brl(p.sobra))}/sem</span></div>
+    <div class="small muted">${esc(brl(p.aluguel))} por semana${meu?' de custo fixo':''} · ${p.kmLimite>0?esc(n1(p.kmLimite))+' km':'km livre'}${p.kmLimite>0?' · excedente '+esc(brl(p.kmExced))+'/km':''}. Por mês: ${esc(brl(p.sobraMes))}.${p.exc>0?' Com '+esc(n1(K))+' km, o excedente custa '+esc(brl(p.custoExc))+'.':''}${!p.atual?' '+(dif>=0?'+':'−')+' '+esc(brl(Math.abs(dif)))+' por semana em relação ao atual.':''}</div>
     ${!p.atual?`<button class="linkbtn" data-rmplano="${p.idx}">Remover este plano</button>`:''}</div>`}).join('')
-    +(r.length<2?'<div class="hint big">Cadastre abaixo os outros planos da locadora para comparar.</div>':'');
+    +(r.length<2?`<div class="hint big">${prop?'Cadastre abaixo um plano de locação para comparar com o seu carro.':'Cadastre abaixo os outros planos da locadora para comparar.'}</div>`:'');
 }
 
 /* ---------- render ---------- */
@@ -1800,10 +1918,10 @@ function render(force){
   S.pending=false;
   const topo=S.err.at==='top'?`<section class="card">${errBox('top')}</section>`:'';
   view.innerHTML=topo+(S.tab==='dia'?renderDia():S.tab==='semana'?renderSemana():S.tab==='mes'?renderMes():S.tab==='rua'?renderRua():renderPlano());
-  updOdo();updRec();updLit();updSim();updFuel();updPer();
+  updOdo();updRec();updLit();updSim();updFuel();updPer();updCarro();
 }
 function go(tab){S.tab=tab;S.msg='';clearErr();S.copia=null;S.confirmDel=false;S.pendCfg=null;S.addFonte=false;S.hist=false;S.bk.conf=false;S.bk.msg='';S.bk.out='';
-  S.alugEd=null;S.mntOk=-1;S.mntDel=-1;S.odoEd=false;S.odoConf=null;S.fech=null;S.nv.conf=false;S.nv.des=false;S.nv.msg='';render(true);window.scrollTo(0,0)}
+  S.alugEd=null;S.mntOk=-1;S.mntDel=-1;S.odoEd=false;S.odoConf=null;S.fech=null;S.nv.conf=false;S.nv.des=false;S.nv.msg='';S.deslAp=false;S.deslMsg='';render(true);window.scrollTo(0,0)}
 function setData(d){const hoje=hojeStr();S.data=d>hoje?hoje:d;S.draft=null;lsDel('cv_draft');S.msg='';clearErr();S.copia=null;S.confirmDel=false;S.leitura='';render(true)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
 $('#regua').addEventListener('click',e=>{if(e.target.closest('#b_saldo')){S.oper=true;go('mes')}}); // o saldo do topo abre a operação inteira
@@ -1814,8 +1932,8 @@ view.addEventListener('input',e=>{
   if(id==='oc_nota'||id==='oc_horas'){const dr=getDraft();dr.oc[id==='oc_nota'?'nota':'horas']=t.value;dr.dirty=true;saveDraftLS()}
   else if(id.indexOf('r_')===0&&t.dataset.rec!=null){const dr=getDraft();dr.rec[t.dataset.rec]=t.value;dr.dirty=true;saveDraftLS();updRec()}
   else if(id.indexOf('qr_')===0&&t.dataset.rec!=null&&S.per){S.per.rec[t.dataset.rec]=t.value;updPer()}
-  else if(id.indexOf('f_')===0||id.indexOf('g_')===0){const dr=getDraft();dr.v[id]=t.value;dr.dirty=true;saveDraftLS();if(id==='f_odoIni'||id==='f_odoFim')updOdo();if(id==='f_uber'||id==='f_n99')updRec();if(id==='f_abast'||id==='f_litros')updLit()}
-  else if(id.indexOf('c_')===0){const dc=getDraftCfg();dc.v[id]=t.value;dc.dirty=true}
+  else if(id.indexOf('f_')===0||id.indexOf('g_')===0){const dr=getDraft();dr.v[id]=t.value;dr.dirty=true;saveDraftLS();if(id==='f_odoIni'||id==='f_odoFim'||id==='f_km'||id==='f_desl')updOdo();if(id==='f_uber'||id==='f_n99')updRec();if(id==='f_abast'||id==='f_litros')updLit()}
+  else if(id.indexOf('c_')===0){const dc=getDraftCfg();dc.v[id]=t.value;dc.dirty=true;updCarro()}
   else if(id.indexOf('s_')===0){S.sim[id]=t.value;updSim()}
   else if(id.indexOf('p_')===0){S.precos[id]=t.value;lsSet('cv_precos',S.precos);updFuel()}
   else if(id==='nf_nome'){S.nf=t.value}
@@ -1872,6 +1990,12 @@ const A={
       else if(a>0&&z<a)err='O hodômetro do fim está menor que o do início.';
       else if(a>0&&z-a>2000)err='A diferença entre os hodômetros passa de 2.000 km. Confira os números.';
       else if(a>0){doc.odoIni=a;doc.odoFim=z}}
+    // deslocamento de casa até a área de trabalho: só vale em dia com km, e não pode passar dos km do dia
+    const kmDia=doc.km>0?doc.km:(doc.odoFim>0?doc.odoFim-doc.odoIni:0),dsl=r2(num(v.f_desl)),antes=S.dias[S.data];
+    if(!err&&temDesl(dr)&&kmDia>0){
+      if(dsl>kmDia)err='O deslocamento ('+nk(dsl)+' km) está maior que os km rodados no dia ('+nk(kmDia)+' km). Corrija um dos dois.';
+      else if(dsl>0||!antes||antes.desl!=null)doc.desl=dsl; // um dia antigo, salvo antes de existir o deslocamento, continua sem ele se o campo ficar em branco
+    }
     if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0)&&!gastos.length&&!ocDoc&&!(doc.abast>0)&&!(lit>0))err='Informe ao menos uma receita, a quilometragem, um abastecimento, uma despesa ou uma ocorrência.';
     if(!err&&doc.horas>24)err='As horas online passam de 24. Confira o número.';
     if(!err&&lit>300)err='Os litros abastecidos passam de 300. Confira o número.';
@@ -1904,7 +2028,7 @@ const A={
     await saveCfg(Object.assign({},base,{fontes:lista}));
     S.nf='';S.addFonte=false;clearErr();render(true);
   },
-  b_periodo(){S.per={edit:null,de:'',ate:hojeStr(),off:{},v:{q_uber:'',q_n99:'',q_km:'',q_horas:'',q_abast:'',q_desp:'',q_corridas:''},rec:{},fila:null,salvando:false,total:0,feitos:0,confDel:false};S.hist=false;clearErr();S.msg='';render(true);window.scrollTo(0,0)},
+  b_periodo(){S.per={edit:null,de:'',ate:hojeStr(),off:{},v:{q_uber:'',q_n99:'',q_km:'',q_desl:S.cfg&&S.cfg.deslDia>0?inp(S.cfg.deslDia):'',q_horas:'',q_abast:'',q_desp:'',q_corridas:''},rec:{},fila:null,salvando:false,total:0,feitos:0,confDel:false};S.hist=false;clearErr();S.msg='';render(true);window.scrollTo(0,0)},
   b_perCancel(){const ed=S.per&&S.per.edit;S.per=null;S.hist=!!ed;clearErr();render(true);window.scrollTo(0,0)},
   async b_perSalvar(){
     const p=S.per;if(!p||p.salvando)return;
@@ -1924,11 +2048,14 @@ const A={
       const R={};for(const k in tot)R[k]=ratear(tot[k],n,(k==='km'||k==='corridas')?0:2);
       const Rrec=recT.map(x=>ratear(x.total,n,2));
       const lote=p.edit&&p.edit.lote?p.edit.lote:novoLote();
+      const comDesl=temDeslPer(),dsl=r2(num(v.q_desl)); // deslocamento por dia: sai dos km de trabalho de cada dia do período
       p.fila=ids.map((id,i)=>{
         // ao editar um período, as despesas lançadas à mão em cada dia são mantidas
         const outros=p.edit?(Array.isArray(S.dias[id].gastos)?S.dias[id].gastos:[]).filter(g=>g&&g.nome!=='Despesas do período'&&g.valor>0).map(g=>({nome:String(g.nome).slice(0,40),valor:r2(g.valor)})):[];
-        return {id:id,doc:{uber:R.uber[i],n99:R.n99[i],receitas:recT.map((x,j)=>({nome:x.nome,valor:Rrec[j][i]})).filter(x=>x.valor>0),
-          km:R.km[i],horas:R.horas[i],abast:R.abast[i],corridas:R.corridas[i],gastos:outros.concat(R.desp[i]>0?[{nome:'Despesas do período',valor:R.desp[i]}]:[]),est:true,lote:lote}}});
+        const doc={uber:R.uber[i],n99:R.n99[i],receitas:recT.map((x,j)=>({nome:x.nome,valor:Rrec[j][i]})).filter(x=>x.valor>0),
+          km:R.km[i],horas:R.horas[i],abast:R.abast[i],corridas:R.corridas[i],gastos:outros.concat(R.desp[i]>0?[{nome:'Despesas do período',valor:R.desp[i]}]:[]),est:true,lote:lote};
+        if(comDesl&&doc.km>0)doc.desl=Math.min(dsl,doc.km);
+        return {id:id,doc:doc}});
       p.total=n;p.feitos=0;
     }
     p.salvando=true;clearErr();render(true);window.scrollTo(0,0);
@@ -1986,16 +2113,25 @@ const A={
     dr.gastos.push({nome:(dr.v.g_nome.trim()||'Outros').slice(0,40),valor:r2(valor)});dr.v.g_nome='';dr.v.g_valor='';dr.dirty=true;saveDraftLS();clearErr();render(true);
   },
   async b_cfg(b){
-    const v=syncCfg().v,old=S.cfg;
-    const c={aluguel:r2(num(v.c_aluguel)),kmLimite:Math.round(num(v.c_kmLimite)),kmExced:r2(num(v.c_kmExced)),inicioSem:Math.min(6,Math.max(0,Number(v.c_inicioSem)||0)),
+    const v=syncCfg().v,old=S.cfg,tipo=v.c_tipo;
+    if(tipo!=='lim'&&tipo!=='livre'&&tipo!=='proprio'){fail('cfg','Escolha como é o seu carro, no começo desta página.');return}
+    // cada modalidade guarda só o que é dela: sem limite não há km excedente, e no carro próprio o custo fixo da semana entra no lugar do aluguel
+    const lim=tipo==='lim',prop=tipo==='proprio',fixo={parcela:prop?r2(num(v.c_parcela)):0,seguro:prop?r2(num(v.c_seguro)):0,ipva:prop?r2(num(v.c_ipva)):0,manutMes:prop?r2(num(v.c_manutMes)):0};
+    const c=Object.assign({tipo:tipo,aluguel:prop?custoFixoSemana(fixo):r2(num(v.c_aluguel)),kmLimite:lim?Math.round(num(v.c_kmLimite)):0,kmExced:lim?r2(num(v.c_kmExced)):0,inicioSem:Math.min(6,Math.max(0,Number(v.c_inicioSem)||0)),
       combTipo:v.c_combTipo==='etanol'?'etanol':'gasolina',precoComb:r2(num(v.c_precoComb)),consumoGas:r2(num(v.c_consumoGas)),consumoEta:r2(num(v.c_consumoEta)),
-      metaMensal:r2(num(v.c_metaMensal)),kmPlan:Math.round(num(v.c_kmPlan))||Math.round(num(v.c_kmLimite)),kmPessSem:Math.round(num(v.c_kmPessSem)),
+      metaMensal:r2(num(v.c_metaMensal)),kmPlan:Math.round(num(v.c_kmPlan))||(lim?Math.round(num(v.c_kmLimite)):0),kmPessSem:Math.round(num(v.c_kmPessSem)),deslDia:Math.min(1000,r2(num(v.c_deslDia))),
       diasSem:Math.min(7,Math.max(1,Math.round(num(v.c_diasSem))||6)),horasDia:Math.min(24,num(v.c_horasDia)||10),despDia:r2(num(v.c_despDia)),
       aprov:Math.min(100,Math.max(10,num(v.c_aprov)||70)),invest:r2(num(v.c_invest)),planos:old?old.planos:[],planoHist:old?old.planoHist:[],fontes:old?old.fontes:[],
-      manut:old?old.manut:[],alugSem:old?old.alugSem:{},odo:old?old.odo:null}; // o que não está neste formulário é mantido
-    if(!cfgOk(c)){fail('cfg','Preencha aluguel, limite de km, preço do litro e consumo.');return}
-    if(c.kmPessSem>=c.kmPlan){fail('cfg','O uso pessoal por semana precisa ser menor que os km que você pretende rodar.');return}
-    const mudou=old&&cfgOk(old)&&(old.aluguel!==c.aluguel||old.kmLimite!==c.kmLimite||old.kmExced!==c.kmExced);
+      manut:old?old.manut:[],alugSem:old?old.alugSem:{},odo:old?old.odo:null},fixo); // o que não está neste formulário é mantido
+    // diz qual campo falta, em vez de uma lista genérica
+    const falta=!prop&&!(c.aluguel>0)?'Informe o aluguel por semana.':lim&&!(c.kmLimite>0)?'Informe o limite de km por semana do plano.'
+      :!lim&&!(c.kmPlan>0)?'Informe quantos km você roda por semana, em Rotina e meta. Sem limite de km, as contas partem desse número.'
+      :!(c.precoComb>0)?'Informe o preço do litro do combustível.':!(c.consumoGas>0||c.consumoEta>0)?'Informe o consumo do carro, em km por litro.':'';
+    if(falta||!cfgOk(c)){fail('cfg',falta||'Preencha os dados do carro, o preço do litro e o consumo.');return}
+    const kmDesl=c.deslDia*c.diasSem;
+    if(c.kmPessSem+kmDesl>=c.kmPlan){fail('cfg',kmDesl>0?'O uso pessoal e o deslocamento somam '+n1(c.kmPessSem+kmDesl)+' km por semana. Esse total precisa ser menor que os km que você pretende rodar ('+n1(c.kmPlan)+' km).'
+      :'O uso pessoal por semana precisa ser menor que os km que você pretende rodar.');return}
+    const mudou=old&&cfgOk(old)&&(old.tipo!==c.tipo||old.aluguel!==c.aluguel||old.kmLimite!==c.kmLimite||old.kmExced!==c.kmExced);
     if(mudou&&Object.keys(S.dias).length){S.pendCfg=c;S.msg='';clearErr();render(true);return}
     b.disabled=true;await gravarCfg(c);
   },
@@ -2004,8 +2140,17 @@ const A={
     const c=S.pendCfg,old=S.cfg;if(!c||!old)return;b.disabled=true;
     const ate=ymd(addDays(parseYmd(weekStart(hojeStr(),c.inicioSem||0)),-1));
     const hist=(old.planoHist||[]).slice();
-    if(!hist.some(h=>h&&h.ate===ate))hist.push({ate:ate,aluguel:old.aluguel,kmLimite:old.kmLimite,kmExced:old.kmExced});
+    if(!hist.some(h=>h&&h.ate===ate))hist.push({ate:ate,aluguel:old.aluguel,kmLimite:old.kmLimite,kmExced:old.kmExced,tipo:old.tipo});
     await gravarCfg(Object.assign({},c,{planoHist:hist.slice(-12)}));
+  },
+  async b_deslAplicar(b){ // separa o deslocamento nos dias lançados antes de ele existir no plano
+    const c=S.cfg,ids=diasSemDesl();if(!c||!(c.deslDia>0)||!ids.length||S.deslRod)return;
+    if(!S.deslAp){S.deslAp=true;S.deslMsg='';clearErr();render(true);return}
+    S.deslAp=false;S.deslRod=true;b.disabled=true;let n=0; // deslRod: enquanto grava, o botão fica travado mesmo que a tela seja redesenhada
+    try{for(const id of ids){const d=S.dias[id];if(!d)continue;
+      await saveDia(id,Object.assign({},d,{desl:Math.min(r2(c.deslDia),kmDoDia(d))}));n++}}
+    catch(e){S.deslRod=false;fail('desl','O deslocamento foi aplicado a '+n+' de '+ids.length+' dias. Toque de novo para continuar com os que faltam.');return}
+    S.deslRod=false;S.deslMsg='Deslocamento aplicado a '+n+(n===1?' dia.':' dias.')+' Para mudar um dia, abra o lançamento dele.';clearErr();render(true);
   },
   b_cfgCancel(){S.pendCfg=null;render(true)},
   async b_addPlano(b){
@@ -2131,6 +2276,9 @@ view.addEventListener('click',async e=>{
       S.mntDel=-1;b.disabled=true;await saveCfg(Object.assign({},base,{manut:lista}));render(true)}
     else if(b.dataset.rmplano!=null){const c=S.cfg,planos=(c.planos||[]).filter((p,i)=>i!==Number(b.dataset.rmplano));b.disabled=true;await saveCfg(Object.assign({},c,{planos:planos}));render(true)}
     else if(b.dataset.rmfonte!=null){const c=normCfg(S.cfg),fontes=(c.fontes||[]).filter((p,i)=>i!==Number(b.dataset.rmfonte));b.disabled=true;await saveCfg(Object.assign({},c,{fontes:fontes}));render(true)}
+    else if(b.dataset.tipo!=null){ // modalidade do carro: troca os campos do formulário, mantendo o que já foi digitado
+      const dc=syncCfg(),novo=b.dataset.tipo;
+      if(dc.v.c_tipo!==novo){dc.v.c_tipo=novo;dc.dirty=true;S.pendCfg=null;S.msg='';clearErr();render(true)}}
     else if(A[b.id])await A[b.id](b);
   }catch(err){S.err={at:'top',msg:'Não foi possível salvar agora. Tente de novo em instantes.'};render(true);window.scrollTo(0,0)}
 });
