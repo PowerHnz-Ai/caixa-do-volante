@@ -305,6 +305,36 @@ eq('sem tempo do trajeto: igual ao R$/hora online', w.rhDesl, w.rh);
 eq('dia sem horas online: sem R$/hora com o trajeto', c.resultadoDia(livre, 0.5, c.derivar({ '2026-12-07': { uber: 100, km: 50, deslMin: 60 } })['2026-12-07'], c.planoDe(livre, '2026-12-07')).rhDesl, 0);
 eq('tempo do trajeto no plano: sem valor vale zero', c.normCfg({}).deslMin, 0); eq('tempo do trajeto no plano: guardado', c.normCfg({ deslMin: 80 }).deslMin, 80);
 
+// GNV: preço por m³, consumo em km por m³ e abastecimento medido em m³
+const gnv = c.normCfg(Object.assign({}, baseL, { tipo: 'livre', aluguel: 900, kmPlan: 1800, combTipo: 'gnv', precoComb: 4.5, consumoGnv: 12.5, consumoGas: 0 }));
+eq('GNV: combustivel guardado', gnv.combTipo, 'gnv'); eq('GNV: plano completo so com o consumo no GNV', c.cfgOk(gnv), true);
+eq('GNV sem o consumo no GNV: incompleto', c.cfgOk(c.normCfg(Object.assign({}, baseL, { aluguel: 700, kmLimite: 1500, combTipo: 'gnv', precoComb: 4.5 }))), false);
+eq('GNV: custo por km estimado', c.custoKm(gnv, {}).v, 4.5 / 12.5); eq('combustivel desconhecido vira gasolina', c.normCfg({ combTipo: 'diesel' }).combTipo, 'gasolina');
+eq('gasolina sem o consumo na gasolina: incompleto mesmo com GNV informado', c.cfgOk(c.normCfg({ aluguel: 700, kmLimite: 1500, precoComb: 6, consumoGnv: 12 })), false);
+const dg = {
+  '2026-12-01': { uber: 300, km: 250, abast: 54, abastL: 12, abastT: 'gnv' },
+  '2026-12-02': { uber: 300, km: 240, abast: 45, abastL: 10, abastT: 'gnv', abast2: 30 },
+  '2026-12-03': { uber: 300, km: 260, abast: 90, abastL: 20, abastT: 'gnv' },
+  '2026-12-04': { uber: 300, km: 220, abast: 81, abastL: 18, abastT: 'gnv' },
+};
+const DG = c.derivar(dg);
+eq('GNV: gasto do dia soma o tanque liquido', DG['2026-12-02'].abast, 75); eq('GNV: valor do GNV separado', DG['2026-12-02'].abastP, 45); eq('GNV: abastecimento marcado', DG['2026-12-02'].abastGnv, true);
+const crg = c.consumoReal(DG, true);
+eq('GNV: consumo real em km por m3', crg.kmL, (240 + 260 + 220) / (10 + 20 + 18)); eq('GNV: preco medio do m3', crg.precoMedio, (54 + 45 + 90 + 81) / 60); eq('GNV: trechos', crg.trechos, 3);
+eq('GNV: a gasolina do tanque nao interrompe o trecho', crg.ok, true);
+eq('GNV: medidas de GNV nao entram no consumo por litro', c.consumoReal(DG, false).ok, false);
+eq('litros nao entram no consumo do GNV', c.consumoReal(c.derivar(dc), true).ok, false);
+const mist = c.consumoReal(c.derivar(Object.assign({}, dg, { '2026-12-03': { uber: 300, km: 260, abast: 180, abastL: 30 } })), true);
+eq('GNV: abastecimento de outro combustivel interrompe o trecho', mist.trechos, 1);
+eq('GNV: custo real por km entra com tudo o que foi gasto', (function () { let km = 0, ab = 0; for (const k in DG) { km += DG[k].kmTot; ab += DG[k].abast; } return ab / km; })(), 300 / 970);
+const cmp3 = c.compararCombustivel(c.normCfg({ consumoGas: 12, consumoGnv: 12.5 }), 3.9, 6, 4.5);
+eq('comparar: GNV mais barato', cmp3.melhor, 'GNV'); eq('comparar: custo do GNV por km', cmp3.cN, 0.36); eq('comparar: segundo lugar', cmp3.segundo, 'etanol');
+eq('comparar: economia contra o segundo', cmp3.dif, 3.9 / 8.4 - 0.36); eq('comparar: etanol contra gasolina continua', cmp3.limite, 0.7);
+const cmp2 = c.compararCombustivel(c.normCfg({ consumoGnv: 12.5, consumoGas: 12 }), 0, 6, 4.5);
+eq('comparar so gasolina e GNV', cmp2.melhor, 'GNV'); eq('comparar so gasolina e GNV: sem a regra do etanol', cmp2.limite, 0);
+eq('comparar sem GNV no carro: preco do GNV e ignorado', c.compararCombustivel(cfg, 3.9, 6, 4.5).cN, 0);
+eq('comparar: um preco so nao basta', c.compararCombustivel(c.normCfg({ consumoGnv: 12.5 }), 0, 0, 4.5), null);
+
 console.log(fails ? fails + ' FALHAS' : 'TODAS AS CONTAS CONFEREM');
 
 // harness para o navegador: página + armazenamento e leitura de imagem simulados

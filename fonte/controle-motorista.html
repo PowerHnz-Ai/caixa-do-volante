@@ -397,7 +397,9 @@ function custoFixoSemana(c){
 function normCfg(raw){
   const c=Object.assign({aluguel:0,kmLimite:1500,kmExced:0,inicioSem:1,combTipo:'gasolina',precoComb:0,consumoGas:0,consumoEta:0,
     metaMensal:0,kmPlan:0,kmPessSem:0,diasSem:6,horasDia:10,despDia:0,aprov:70,invest:0,planos:[],planoHist:[],fontes:[],manut:[],alugSem:{},odo:null,
-    tipo:'lim',parcela:0,seguro:0,ipva:0,manutMes:0,deslDia:0,deslMin:0},raw||{});
+    tipo:'lim',parcela:0,seguro:0,ipva:0,manutMes:0,deslDia:0,deslMin:0,consumoGnv:0},raw||{});
+  c.combTipo=c.combTipo==='etanol'||c.combTipo==='gnv'?c.combTipo:'gasolina'; // combustível que o motorista usa: gasolina, etanol ou GNV (em m³)
+  if(!(c.consumoGnv>0))c.consumoGnv=0;
   // modalidade do carro: alugado com limite de km (lim), alugado com km livre (livre) ou próprio/financiado (proprio).
   // Sem limite não há excedente; no carro próprio, o custo fixo da semana entra no lugar do aluguel
   c.tipo=c.tipo==='livre'||c.tipo==='proprio'?c.tipo:'lim';
@@ -416,14 +418,15 @@ function normCfg(raw){
   if(!Array.isArray(c.planoHist))c.planoHist=[];
   return c;
 }
-// km por litro de cada combustível; o que faltar é estimado pela regra dos 70%
+// consumo em cada combustível: km por litro na gasolina e no etanol (o que faltar é estimado pela regra dos 70%) e km por m³ no GNV
 function consumos(c){
   const g=c.consumoGas>0?c.consumoGas:(c.consumoEta>0?c.consumoEta/0.7:0);
   const e=c.consumoEta>0?c.consumoEta:(c.consumoGas>0?c.consumoGas*0.7:0);
-  return {g:g,e:e};
+  return {g:g,e:e,n:c.consumoGnv>0?Number(c.consumoGnv):0};
 }
 function cfgOk(c){
-  if(!c||!(c.precoComb>0)||!(c.consumoGas>0||c.consumoEta>0))return false;
+  if(!c||!(c.precoComb>0))return false;
+  if(c.combTipo==='gnv'?!(c.consumoGnv>0):!(c.consumoGas>0||c.consumoEta>0))return false; // precisa do consumo no combustível que o motorista usa
   if(c.tipo==='proprio')return c.kmPlan>0;            // carro próprio: o custo fixo pode ser zero (carro quitado, sem seguro)
   if(c.tipo==='livre')return c.aluguel>0&&c.kmPlan>0; // km livre: sem limite, as contas partem dos km que o motorista pretende rodar
   return c.aluguel>0&&c.kmLimite>0;
@@ -449,7 +452,10 @@ function derivar(dias){
     // ocorrência do dia (manutenção, imprevisto): parado = não trabalhou; senão, rendeu menos
     const oc=(d.oc&&typeof d.oc==='object'&&d.oc.tipo)?{tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:d.oc.horas>0?d.oc.horas:0}:null;
     const ativo=((d.uber||0)+(d.n99||0)+outras)>0||kmDia>0||(d.horas||0)>0; // dia com trabalho de verdade
-    out[id]={uber:d.uber||0,n99:d.n99||0,outras:outras,receitas:receitas,horas:d.horas||0,abast:d.abast||0,abastL:d.abastL>0?d.abastL:0,corridas:d.corridas||0,
+    // abastecimento: abastP = valor do combustível principal, que casa com a quantidade (litros, ou m³ quando é GNV);
+    // abast2 = gasolina ou etanol posto no tanque de um carro a GNV; abast = tudo o que foi gasto com combustível no dia
+    const abastP=d.abast||0,abast2=d.abast2>0?Number(d.abast2):0;
+    out[id]={uber:d.uber||0,n99:d.n99||0,outras:outras,receitas:receitas,horas:d.horas||0,abast:abastP+abast2,abastP:abastP,abast2:abast2,abastL:d.abastL>0?d.abastL:0,abastGnv:d.abastT==='gnv',corridas:d.corridas||0,
       odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,desl:desl,deslH:deslH,kmPess:kmPess,kmTot:kmDia+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est,oc:oc,parado:!!(oc&&oc.parado),ativo:ativo};
   }
   return out;
@@ -507,7 +513,7 @@ function planoDe(cfg,inicioSemana){
 // custo de combustível por km: média real dos abastecimentos depois de 3.000 km de histórico, senão a estimativa do plano
 function custoKm(cfg,D){
   let km=0,ab=0;for(const k in D){km+=D[k].kmTot;ab+=D[k].abast}
-  const cs=consumos(cfg);const cons=cfg.combTipo==='etanol'?cs.e:cs.g;
+  const cs=consumos(cfg);const cons=cfg.combTipo==='etanol'?cs.e:cfg.combTipo==='gnv'?cs.n:cs.g; // no GNV: preço do m³ ÷ km por m³
   const est=cons>0?cfg.precoComb/cons:0;
   if(km>=3000&&ab>0)return {v:ab/km,real:true,est:est};
   return {v:est,real:false,est:est};
@@ -645,14 +651,16 @@ function reservaAluguel(cfg,D,hoje){
 }
 // consumo real: km rodados entre um abastecimento e o seguinte ÷ litros postos no seguinte (o que entrou repõe o que foi gasto).
 // Um abastecimento sem os litros anotados interrompe o trecho, para não contar km sem o combustível correspondente.
-function consumoReal(D){
+// gnv: mede em m³ e só usa os abastecimentos de GNV; sem ele, só os de combustível líquido. Um abastecimento do outro tipo
+// também interrompe o trecho, e a gasolina ou o etanol posto no tanque de um carro a GNV (abast2) não entra na medida.
+function consumoReal(D,gnv){
   const ids=Object.keys(D).sort(),iv=[];let acum=0,ant=null,l=0,v=0,n=0;
   for(const id of ids){
-    const d=D[id];acum+=d.kmTot;
-    if(d.abastL>0){n++;if(d.abast>0){l+=d.abastL;v+=d.abast}
-      if(ant!=null&&acum>ant)iv.push({km:acum-ant,l:d.abastL});
+    const d=D[id],pago=d.abastP!=null?d.abastP:d.abast,q=d.abastL>0&&(!!d.abastGnv)===(!!gnv)?d.abastL:0;acum+=d.kmTot;
+    if(q>0){n++;if(pago>0){l+=q;v+=pago}
+      if(ant!=null&&acum>ant)iv.push({km:acum-ant,l:q});
       ant=acum;
-    }else if(d.abast>0)ant=null;
+    }else if(pago>0)ant=null;
   }
   const soma=function(a){let k=0,q=0;for(const x of a){k+=x.km;q+=x.l}return {km:k,l:q,kmL:q>0?k/q:0}},t=soma(iv);
   const r={ok:false,n:n,trechos:iv.length,kmL:0,km:t.km,litros:t.l,precoMedio:l>0?v/l:0,custoKm:0,recente:0,anterior:0,piorou:false};
@@ -696,10 +704,18 @@ function porDiaDaSemana(cfg,ckm,D){
   for(const x of r){x.rh=x.horas>0?x.fat/x.horas:0;x.lucroMedio=x.n?x.lucro/x.n:0}
   return r;
 }
-function compararCombustivel(cfg,pE,pG){
-  const cs=consumos(cfg);if(!(cs.g>0&&cs.e>0&&pE>0&&pG>0))return null;
-  const cE=pE/cs.e,cG=pG/cs.g;
-  return {cE:cE,cG:cG,melhor:cE<=cG?'etanol':'gasolina',dif:Math.abs(cE-cG),razao:pE/pG,limite:cs.e/cs.g};
+// custo por km de cada combustível com os preços do posto: etanol e gasolina por litro, GNV por m³.
+// Entra na comparação o que tiver preço e consumo; com menos de dois não há o que comparar
+function compararCombustivel(cfg,pE,pG,pN){
+  const cs=consumos(cfg),op=[];
+  if(cs.e>0&&pE>0)op.push({k:'etanol',custo:pE/cs.e});
+  if(cs.g>0&&pG>0)op.push({k:'gasolina',custo:pG/cs.g});
+  if(cs.n>0&&pN>0)op.push({k:'GNV',custo:pN/cs.n});
+  if(op.length<2)return null;
+  const ord=op.slice().sort(function(a,b){return a.custo-b.custo}),de=function(k){for(const o of op){if(o.k===k)return o.custo}return 0};
+  const r={op:op,cE:de('etanol'),cG:de('gasolina'),cN:de('GNV'),melhor:ord[0].k,segundo:ord[1].k,dif:ord[1].custo-ord[0].custo,razao:0,limite:0};
+  if(r.cE>0&&r.cG>0){r.razao=pE/pG;r.limite=cs.e/cs.g} // etanol contra gasolina: quanto custa hoje e até quanto compensa neste carro
+  return r;
 }
 function tabelaBolso(m){
   const up=function(v){return Math.ceil(v*10-1e-9)/10};
@@ -775,7 +791,7 @@ const ic=(n,c)=>`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="t
 
 const S={tab:'dia',cfg:null,dias:{},D:{},loaded:{cfg:false,dias:false},data:hojeStr(),semRef:null,mesRef:null,
   confirmDel:false,copia:null,msg:'',err:{at:'',msg:''},draft:null,draftCfg:null,pendCfg:null,
-  sim:{s_km:'',s_rkm:''},precos:{p_e:'',p_g:''},novo:{n_nome:'',n_aluguel:'',n_kmLimite:'',n_kmExced:''},
+  sim:{s_km:'',s_rkm:''},precos:{p_e:'',p_g:'',p_n:''},novo:{n_nome:'',n_aluguel:'',n_kmLimite:'',n_kmExced:''},
   leitura:'',lendo:false,pending:false,accept:'image/*',maxImg:2,maxBytes:0,per:null,addFonte:false,nf:'',
   hist:false,oper:false,bk:{txt:'',out:'',msg:'',conf:false,n:0,soLocal:0},
   alugEd:null,alugV:'',alugMais:false,mnt:{nome:'',cada:'',feito:'',odo:''},mntOk:-1,mntDel:-1,odoEd:false,odoConf:null,fech:null,
@@ -805,8 +821,8 @@ function avisoLocal(){
 
 async function boot(){
   const use=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
-  const pr=lsGet('cv_precos',null);if(pr&&typeof pr==='object'){S.precos.p_e=String(pr.p_e||'');S.precos.p_g=String(pr.p_g||'')}
-  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();if(dl.v.f_litros==null)dl.v.f_litros='';if(dl.v.f_desl==null)dl.v.f_desl='';if(dl.v.f_deslMin==null)dl.v.f_deslMin='';S.draft=dl}
+  const pr=lsGet('cv_precos',null);if(pr&&typeof pr==='object'){S.precos.p_e=String(pr.p_e||'');S.precos.p_g=String(pr.p_g||'');S.precos.p_n=String(pr.p_n||'')}
+  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();if(dl.v.f_litros==null)dl.v.f_litros='';if(dl.v.f_desl==null)dl.v.f_desl='';if(dl.v.f_deslMin==null)dl.v.f_deslMin='';if(dl.v.f_abast2==null)dl.v.f_abast2='';dl.gnv=!!dl.gnv;S.draft=dl}
   // leitura de prints: só aparece onde esta tela pode enviar imagens ao Claude
   use('sample').then(async s=>{ if(!s)return; const lim=await s.limits().catch(()=>null);
     if(lim&&lim.images){sample=s;podeImagem=true;S.maxImg=Math.max(1,Math.min(4,lim.images.maxCount||1));S.maxBytes=lim.images.maxInputBytes||0;
@@ -858,6 +874,7 @@ function stat(rotulo,valor){return `<div class="stat"><span>${rotulo}</span><b>$
 function vazio(titulo,texto,icon){return `<div class="empty">${ic(icon||'info','big')}<strong>${esc(titulo)}</strong><span>${esc(texto)}</span></div>`}
 function semPlano(){return `<section class="card">${vazio('Falta o seu plano','Preencha os dados do carro e do combustível na aba Plano para ver os resultados.','sliders')}</section>`}
 const ehProprio=p=>!!p&&p.tipo==='proprio'; // carro próprio ou financiado: o custo fixo da semana entra no lugar do aluguel
+const ehGnv=()=>!!(S.cfg&&S.cfg.combTipo==='gnv'); // quem roda no GNV mede o abastecimento em m³ e o consumo em km por m³
 // nome do custo do carro em um período que pode ter semanas de aluguel, de carro próprio, ou das duas (quem trocou de modalidade)
 const rotCusto=(temAlug,temProp)=>temAlug&&temProp?'Aluguel e custo fixo do carro':temProp?'Custo fixo do carro':'Aluguel';
 function navRow(prevId,nextId,titulo,travaProx){return `<section class="card"><div class="daterow"><button class="sq" id="${prevId}" aria-label="Anterior">${ic('left')}</button><h2 class="navt">${esc(titulo)}</h2><button class="sq" id="${nextId}" aria-label="Próximo"${travaProx?' disabled':''}>${ic('right')}</button></div></section>`}
@@ -920,10 +937,12 @@ function blocoFontes(){ // adicionar uma fonte de receita (particular, outro apl
 function getDraft(){
   if(S.draft&&S.draft.data===S.data&&S.draft.dirty)return S.draft;
   const d=S.dias[S.data]||null;
-  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_desl:'',f_deslMin:'',f_horas:'',f_abast:'',f_litros:'',f_corridas:'',g_nome:'',g_valor:''};
+  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_desl:'',f_deslMin:'',f_horas:'',f_abast:'',f_litros:'',f_abast2:'',f_corridas:'',g_nome:'',g_valor:''};
   let gastos=[],kmManual=false,oc=ocVazia();const rec={};
+  // a quantidade abastecida é em m³ no GNV e em litros nos outros: num dia já salvo com quantidade vale a unidade em que foi salvo
+  const gnv=d&&d.abastL>0?d.abastT==='gnv':ehGnv();
   // deslocamento de casa até a área de trabalho (km e tempo): num dia novo vem com os valores do plano; num dia já salvo, com o que foi salvo
-  if(d){v.f_desl=inp(d.desl);v.f_deslMin=inp(d.deslMin)}
+  if(d){v.f_desl=inp(d.desl);v.f_deslMin=inp(d.deslMin);v.f_abast2=inp(d.abast2)}
   else if(S.cfg){if(S.cfg.deslDia>0)v.f_desl=inp(S.cfg.deslDia);if(S.cfg.deslMin>0)v.f_deslMin=inp(S.cfg.deslMin)}
   if(d){v.f_uber=inp(d.uber);
     if(d.oc&&typeof d.oc==='object'&&d.oc.tipo)oc={aberta:true,tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:inp(d.oc.horas)};v.f_n99=inp(d.n99);v.f_odoIni=inp(d.odoIni);v.f_odoFim=inp(d.odoFim);v.f_km=inp(d.km);v.f_horas=inp(d.horas);v.f_abast=inp(d.abast);v.f_litros=inp3(d.abastL);v.f_corridas=inp(d.corridas);
@@ -932,7 +951,7 @@ function getDraft(){
     if(Array.isArray(d.receitas))for(const r of d.receitas){const n=String((r&&r.nome)||'').trim();if(n&&r.valor>0)rec[n]=inp(r.valor)}
     kmManual=!(d.odoIni>0)&&d.km>0;
   }else{const u=ultimoOdo(S.dias,S.data);if(u>0)v.f_odoIni=inp(u)}
-  S.draft={data:S.data,v:v,gastos:gastos,rec:rec,oc:oc,kmManual:kmManual,dirty:false};return S.draft;
+  S.draft={data:S.data,v:v,gastos:gastos,rec:rec,oc:oc,kmManual:kmManual,gnv:gnv,dirty:false};return S.draft;
 }
 /* ocorrência do dia: manutenção, imprevisto ou outro motivo que parou ou atrapalhou o trabalho */
 const TIPOS_OC=['Manutenção','Imprevisto','Acidente','Saúde','Chuva ou trânsito','Outro'];
@@ -1071,7 +1090,8 @@ function relatorioDia(){
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(m.porHora))})</span><span class="v ${okH?'pos':'neg'}">${esc(brl(r.rh))}</span></div>
     ${r.deslH>0&&r.horas>0?`<div class="row"><span class="k">R$ por hora contando o trajeto (${esc(hm(r.horas))} online + ${esc(hm(r.deslH))} de ida e volta)</span><span class="v">${esc(brl(r.rhDesl))}</span></div>`:''}
     ${r.corridas?`<div class="row"><span class="k">Média por corrida (${esc(n1(r.corridas))})</span><span class="v">${esc(brl(r.fat/r.corridas))}</span></div>`:''}
-    ${d.abast>0||d.abastL>0?`<div class="row"><span class="k">Abastecido${d.abastL>0?' ('+esc(n1(d.abastL,1))+' L'+(d.abast>0?' a '+esc(brl(d.abast/d.abastL)):'')+')':''}</span><span class="v">${d.abast>0?esc(brl(d.abast)):esc(n1(d.abastL,1))+' L'}</span></div>`:''}
+    ${d.abastP>0||d.abastL>0?`<div class="row"><span class="k">Abastecido${d.abastGnv?' com GNV':''}${d.abastL>0?' ('+esc(n1(d.abastL,1))+' '+(d.abastGnv?'m³':'L')+(d.abastP>0?' a '+esc(brl(d.abastP/d.abastL)):'')+')':''}</span><span class="v">${d.abastP>0?esc(brl(d.abastP)):esc(n1(d.abastL,1))+' '+(d.abastGnv?'m³':'L')}</span></div>`:''}
+    ${d.abast2>0?`<div class="row"><span class="k">Gasolina ou etanol no tanque</span><span class="v">${esc(brl(d.abast2))}</span></div>`:''}
   </div>
   <div class="hint">Combustível calculado por km: ${ck.real?'média real dos seus abastecimentos':'estimativa do plano, até juntar 3.000 km de histórico'}.</div>
   <button id="b_copiar">${ic('copy')}<span>Copiar relatório</span></button>
@@ -1109,7 +1129,10 @@ function formDia(d){
       <div class="hint ld">Ida e volta de casa até a área de trabalho, no dia.${comDesl?' Os km não contam como trabalho: entram como despesa.':''}${comMin?' O tempo não conta como hora online.':''}${comDesl&&!dr.kmManual?' Anote o hodômetro ao sair de casa e ao voltar.':''}</div></div>`:''}
     <div class="grid2">${fld('f_horas','Horas online',v.f_horas,{unit:'h'})}${fld('f_corridas','Corridas',v.f_corridas,{mode:'numeric',hint:'Opcional'})}</div>`;
   // Combustível
-  const comb=`<div class="grid2">${money('f_abast','Abastecimento',v.f_abast,{hint:'Só se abasteceu hoje'})}${fld('f_litros','Litros',v.f_litros,{unit:'L',hint:'Para medir o consumo'})}</div>
+  // no GNV: valor e m³ do gás, e um campo à parte para a gasolina ou o etanol que o carro também leva no tanque
+  const g=dr.gnv;
+  const comb=`<div class="grid2">${money('f_abast',g?'GNV':'Abastecimento',v.f_abast,{hint:'Só se abasteceu hoje'})}${fld('f_litros',g?'Metros cúbicos':'Litros',v.f_litros,{unit:g?'m³':'L',hint:'Para medir o consumo'})}
+    ${g||num(v.f_abast2)>0?money('f_abast2','Gasolina ou etanol',v.f_abast2,{hint:'Só se pôs no tanque hoje'}):''}</div>
     <div class="hint big" id="litLine" role="status"></div>`;
   // Despesas
   let desp='';
@@ -1149,9 +1172,9 @@ function updOdo(){
   el.textContent=t;
 }
 
-function updLit(){ // preço do litro, para conferir o que foi digitado
+function updLit(){ // preço do litro (ou do m³, no GNV), para conferir o que foi digitado
   const el=$('#litLine');if(!el)return;const dr=getDraft(),a=num(dr.v.f_abast),l=num(dr.v.f_litros);
-  el.textContent=a>0&&l>0?'Preço do litro: '+brl(a/l)+'.':'';
+  el.textContent=a>0&&l>0?'Preço do '+(dr.gnv?'m³':'litro')+': '+brl(a/l)+'.':'';
 }
 
 /* lançamento de um período: totais divididos por igual entre os dias trabalhados */
@@ -1580,23 +1603,25 @@ function cardManutencao(){
 }
 /* consumo real, pelos litros anotados nos abastecimentos */
 function cardConsumo(){
-  const c=S.cfg,r=consumoReal(S.D),cs=consumos(c),plano=c.combTipo==='etanol'?cs.e:cs.g;
-  if(!r.ok)return sec('fuel','a','Consumo real',vazio(r.n?'Falta mais um abastecimento':'Anote os litros ao abastecer',
-    r.n?'Com o próximo abastecimento com os litros anotados, o app calcula quantos km o carro faz por litro.':'Na aba Dia, em Combustível, informe o valor e os litros. A partir do segundo abastecimento o app mostra quantos km o carro faz por litro e quanto custa cada km.','fuel'));
+  // no GNV a medida é o metro cúbico: km por m³, preço do m³, cilindro no lugar do tanque
+  const c=S.cfg,gnv=ehGnv(),r=consumoReal(S.D,gnv),cs=consumos(c),plano=gnv?cs.n:c.combTipo==='etanol'?cs.e:cs.g;
+  const un=gnv?'m³':'L',kmu=gnv?'km/m³':'km/L',qts=gnv?'os metros cúbicos':'os litros',porUn=gnv?'por m³':'por litro';
+  if(!r.ok)return sec('fuel','a','Consumo real',vazio(r.n?'Falta mais um abastecimento':'Anote '+qts+' ao abastecer',
+    r.n?'Com o próximo abastecimento com '+qts+' anotados, o app calcula quantos km o carro faz '+porUn+'.':'Na aba Dia, em Combustível, informe o valor e '+qts+'. A partir do segundo abastecimento o app mostra quantos km o carro faz '+porUn+' e quanto custa cada km.','fuel'));
   const dif=plano>0?(r.kmL-plano)/plano:0;
-  return sec('fuel','a','Consumo real',`<div class="sumline"><span>O carro está fazendo</span><b>${esc(n1(r.kmL,1))} km/L</b></div>
-    ${r.piorou?verdict('warn','O consumo parece ter piorado '+esc(n1((1-r.recente/r.anterior)*100))+'%.','De '+esc(n1(r.anterior,1))+' para '+esc(n1(r.recente,1))+' km/L nos últimos abastecimentos. Se você completou o tanque nessas vezes, vale conferir a calibragem dos pneus, o filtro de ar e o posto.'):''}
+  return sec('fuel','a','Consumo real',`<div class="sumline"><span>O carro está fazendo</span><b>${esc(n1(r.kmL,1))} ${kmu}</b></div>
+    ${r.piorou?verdict('warn','O consumo parece ter piorado '+esc(n1((1-r.recente/r.anterior)*100))+'%.','De '+esc(n1(r.anterior,1))+' para '+esc(n1(r.recente,1))+' '+kmu+' nos últimos abastecimentos. Se você completou o '+(gnv?'cilindro':'tanque')+' nessas vezes, vale conferir a calibragem dos pneus, o filtro de ar e o posto.'):''}
     <div class="rows">
-      ${r.precoMedio>0?`<div class="row"><span class="k">Preço médio do litro</span><span class="v">${esc(brl(r.precoMedio))}</span></div>`:''}
-      ${r.custoKm>0?`<div class="row"><span class="k">Custo real por km</span><span class="v">${esc(brl(r.custoKm))}</span></div>`:''}
-      <div class="row"><span class="k">Consumo que está no plano</span><span class="v">${esc(n1(plano,1))} km/L</span></div>
+      ${r.precoMedio>0?`<div class="row"><span class="k">Preço médio do ${gnv?'m³':'litro'}</span><span class="v">${esc(brl(r.precoMedio))}</span></div>`:''}
+      ${r.custoKm>0?`<div class="row"><span class="k">Custo real por km${gnv?', só do GNV':''}</span><span class="v">${esc(brl(r.custoKm))}</span></div>`:''}
+      <div class="row"><span class="k">Consumo que está no plano</span><span class="v">${esc(n1(plano,1))} ${kmu}</span></div>
     </div>
     ${plano>0&&Math.abs(dif)>=0.08?`<div class="note">O consumo do plano está ${dif<0?'acima':'abaixo'} do real. Atualize o consumo na aba Plano para a estimativa de combustível ficar mais certa.</div>`:''}
-    <div class="hint">Conta: ${esc(n1(r.km))} km rodados ÷ ${esc(n1(r.litros,1))} L, em ${r.trechos} ${r.trechos>1?'trechos':'trecho'} entre abastecimentos com os litros anotados. Fica mais exato enchendo o tanque sempre até o mesmo ponto.</div>`);
+    <div class="hint">Conta: ${esc(n1(r.km))} km rodados ÷ ${esc(n1(r.litros,1))} ${un}, em ${r.trechos} ${r.trechos>1?'trechos':'trecho'} entre abastecimentos com ${qts} anotados. Fica mais exato enchendo o ${gnv?'cilindro':'tanque'} sempre até o mesmo ponto.${gnv?' Os km rodados na gasolina ou no etanol entram junto, então o número fica um pouco acima do real.':''}</div>`);
 }
 function renderRua(){
   if(!cfgOk(S.cfg))return semPlano();
-  const m=ctx().m,t=tabelaBolso(m);
+  const m=ctx().m,t=tabelaBolso(m),temGnv=consumos(S.cfg).n>0; // com o consumo no GNV informado, ele entra na comparação de combustíveis
   return `<section class="hero"><span class="hl">Mínimo para aceitar a corrida</span>
     <div class="h2col"><div><span class="hv md">${esc(brl(m.porKmOferta))}</span><span class="hs">por km</span></div><div><span class="hv md">${esc(brl(m.porMinOferta))}</span><span class="hs">por minuto</span></div></div>
     <span class="hs">Vale para a distância e o tempo totais da oferta: a busca do passageiro mais a viagem.</span></section>`+
@@ -1605,22 +1630,23 @@ function renderRua(){
     <table><thead><tr><th>Distância</th><th>Mínimo</th></tr></thead><tbody>${t.kms.map(r=>`<tr><td>${r.k} km</td><td>${esc(brl(r.v))}</td></tr>`).join('')}</tbody></table>
     <table><thead><tr><th>Tempo</th><th>Mínimo</th></tr></thead><tbody>${t.mins.map(r=>`<tr><td>${r.t} min</td><td>${esc(brl(r.v))}</td></tr>`).join('')}</tbody></table>
   </div>`)+
-  sec('fuel','a','Etanol ou gasolina',`<div class="grid2">${money('p_e','Etanol, por litro',S.precos.p_e)}${money('p_g','Gasolina, por litro',S.precos.p_g)}</div><div id="fuelOut" class="stack"></div>`)+
+  sec('fuel','a',temGnv?'Etanol, gasolina ou GNV':'Etanol ou gasolina',`<div class="grid2">${money('p_e','Etanol, por litro',S.precos.p_e)}${money('p_g','Gasolina, por litro',S.precos.p_g)}${temGnv?money('p_n','GNV, por m³',S.precos.p_n):''}</div><div id="fuelOut" class="stack"></div>`)+
   cardConsumo()+cardManutencao();
 }
 function updFuel(){
-  const out=$('#fuelOut');if(!out||!cfgOk(S.cfg))return;const c=S.cfg,cs=consumos(c),r=compararCombustivel(c,num(S.precos.p_e),num(S.precos.p_g));
-  if(!r){out.innerHTML=`<div class="hint big">Digite os dois preços do posto. A conta usa o consumo do seu carro: ${esc(n1(cs.g,1))} km/L na gasolina e ${esc(n1(cs.e,1))} km/L no etanol.</div>`;return}
-  const K=c.kmPlan||c.kmLimite,eco=r.dif*K;
-  out.innerHTML=verdict('good',eco<1?'Os dois saem praticamente iguais.':'Abasteça com '+r.melhor+'.',eco<1?'':'Economia de '+esc(brl(eco))+' por semana em '+esc(n1(K))+' km.')+
-  `<div class="rows"><div class="row"><span class="k">Etanol</span><span class="v">${esc(brl(r.cE))} por km</span></div>
-  <div class="row"><span class="k">Gasolina</span><span class="v">${esc(brl(r.cG))} por km</span></div>
-  <div class="row"><span class="k">Etanol hoje custa</span><span class="v">${esc(n1(r.razao*100))}% da gasolina</span></div>
-  <div class="row"><span class="k">No seu carro, compensa até</span><span class="v">${esc(n1(r.limite*100))}%</span></div></div>`;
+  const out=$('#fuelOut');if(!out||!cfgOk(S.cfg))return;const c=S.cfg,cs=consumos(c),temN=cs.n>0,r=compararCombustivel(c,num(S.precos.p_e),num(S.precos.p_g),num(S.precos.p_n));
+  if(!(cs.g>0||cs.e>0)){out.innerHTML='<div class="hint big">Para comparar com o GNV, informe na aba Plano quanto o carro faz na gasolina ou no etanol.</div>';return}
+  if(!r){out.innerHTML=`<div class="hint big">Digite ${temN?'pelo menos dois preços':'os dois preços'} do posto. A conta usa o consumo do seu carro: ${esc(n1(cs.g,1))} km/L na gasolina${temN?', ':' e '}${esc(n1(cs.e,1))} km/L no etanol${temN?' e '+esc(n1(cs.n,1))+' km/m³ no GNV':''}.</div>`;return}
+  const K=c.kmPlan||c.kmLimite,eco=r.dif*K,contra=r.segundo==='gasolina'?'à gasolina':r.segundo==='etanol'?'ao etanol':'ao GNV';
+  const linha=(nome,custo)=>custo>0?`<div class="row"><span class="k">${nome}</span><span class="v">${esc(brl(custo))} por km</span></div>`:'';
+  out.innerHTML=verdict('good',eco<1?(r.op.length>2?'Os dois mais baratos saem praticamente iguais.':'Os dois saem praticamente iguais.'):'Abasteça com '+r.melhor+'.',eco<1?'':'Economia de '+esc(brl(eco))+' por semana em '+esc(n1(K))+' km, em relação '+contra+'.')+
+  `<div class="rows">${linha('Etanol',r.cE)}${linha('Gasolina',r.cG)}${linha('GNV',r.cN)}
+  ${r.razao>0?`<div class="row"><span class="k">Etanol hoje custa</span><span class="v">${esc(n1(r.razao*100))}% da gasolina</span></div>
+  <div class="row"><span class="k">No seu carro, compensa até</span><span class="v">${esc(n1(r.limite*100))}%</span></div>`:''}</div>`;
 }
 
 /* ---------- aba Plano ---------- */
-const CF=['aluguel','kmLimite','kmExced','precoComb','consumoGas','consumoEta','metaMensal','kmPlan','kmPessSem','diasSem','horasDia','despDia','aprov','invest','parcela','seguro','ipva','manutMes','deslDia','deslMin'];
+const CF=['aluguel','kmLimite','kmExced','precoComb','consumoGas','consumoEta','metaMensal','kmPlan','kmPessSem','diasSem','horasDia','despDia','aprov','invest','parcela','seguro','ipva','manutMes','deslDia','deslMin','consumoGnv'];
 // modalidades do carro: cada uma mostra os seus campos no plano
 const TIPOS=[['lim','Alugado com limite de km','Aluguel por semana, com o km excedente cobrado à parte.'],
   ['livre','Alugado com km livre','Aluguel fixo por semana, sem limite de quilometragem.'],
@@ -1628,10 +1654,10 @@ const TIPOS=[['lim','Alugado com limite de km','Aluguel por semana, com o km exc
 function getDraftCfg(){
   if(S.draftCfg&&S.draftCfg.dirty)return S.draftCfg;
   const c=normCfg(S.cfg),v={};for(const k of CF)v['c_'+k]=inp(c[k]);
-  v.c_inicioSem=String(c.inicioSem||0);v.c_combTipo=c.combTipo==='etanol'?'etanol':'gasolina';
+  v.c_inicioSem=String(c.inicioSem||0);v.c_combTipo=c.combTipo; // gasolina, etanol ou gnv
   v.c_tipo=S.cfg?c.tipo:''; // quem está começando escolhe a modalidade antes de ver os campos
   if(c.tipo==='proprio')v.c_aluguel=''; // no carro próprio o aluguel guardado é o custo fixo calculado, não um valor digitado
-  S.draftCfg={v:v,dirty:false};return S.draftCfg;
+  S.draftCfg={v:v,dirty:false,combAnt:v.c_combTipo};return S.draftCfg;
 }
 function syncCfg(){const dc=getDraftCfg();for(const k in dc.v){const el=document.getElementById(k);if(el&&el.value!==dc.v[k]){dc.v[k]=el.value;dc.dirty=true}}return dc}
 function updCarro(){ // carro próprio: mostra o custo fixo da semana conforme os valores são digitados
@@ -1687,11 +1713,16 @@ function renderPlano(){
   else carro+=`<div class="hint big">Escolha uma das opções para ver os campos do seu caso.</div>`;
   if(cfgOk(S.cfg)&&!ehProprio(S.cfg)&&t!=='proprio')carro+='<div class="hint big">A locadora cobrou um valor diferente em alguma semana? Não mude o aluguel aqui: informe em <strong>Aluguel de cada semana</strong>, mais abaixo.</div>';
   h+=sec('sliders','b','Seu carro',carro);
+  // GNV: o preço é por m³ e o consumo em km por m³; gasolina e etanol ficam opcionais, só para a comparação da aba Rua
+  const gnvP=v.c_combTipo==='gnv';
   h+=sec('fuel','a','Combustível',`<div class="grid2">
-    <div class="field"><label for="c_combTipo">Você abastece com</label><select id="c_combTipo"><option value="gasolina"${v.c_combTipo==='gasolina'?' selected':''}>gasolina</option><option value="etanol"${v.c_combTipo==='etanol'?' selected':''}>etanol</option></select></div>
-    ${money('c_precoComb','Preço do litro',v.c_precoComb,{hint:'Do combustível que você usa'})}
-    ${fld('c_consumoGas','Consumo na gasolina',v.c_consumoGas,{unit:'km/L'})}
-    ${fld('c_consumoEta','Consumo no etanol',v.c_consumoEta,{unit:'km/L',hint:'Em branco: 70% da gasolina'})}</div>`);
+    <div class="field"><label for="c_combTipo">Você abastece com</label><select id="c_combTipo">${[['gasolina','gasolina'],['etanol','etanol'],['gnv','GNV']].map(o=>`<option value="${o[0]}"${v.c_combTipo===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>
+    ${money('c_precoComb',gnvP?'Preço do m³':'Preço do litro',v.c_precoComb,{hint:gnvP?'Do GNV, no posto que você usa':'Do combustível que você usa'})}
+    ${gnvP?fld('c_consumoGnv','Consumo no GNV',v.c_consumoGnv,{unit:'km/m³'}):''}
+    ${fld('c_consumoGas','Consumo na gasolina',v.c_consumoGas,{unit:'km/L',hint:gnvP?'Opcional: para comparar':''})}
+    ${fld('c_consumoEta','Consumo no etanol',v.c_consumoEta,{unit:'km/L',hint:gnvP?'Opcional: para comparar':'Em branco: 70% da gasolina'})}
+    ${!gnvP&&num(v.c_consumoGnv)>0?fld('c_consumoGnv','Consumo no GNV',v.c_consumoGnv,{unit:'km/m³',hint:'Para comparar na aba Rua'}):''}</div>
+    ${gnvP?'<div class="hint big">O carro a GNV também gasta um pouco de gasolina ou etanol. A estimativa do plano considera só o GNV. Com 3.000 km de histórico, o app passa a usar a média real, que inclui o que você puser no tanque.</div>':''}`);
   let rot=`<div class="grid2">
     ${money('c_metaMensal','Meta de salário',v.c_metaMensal,{hint:'Por mês, limpo para você'})}
     ${fld('c_kmPlan','Km a rodar na semana',v.c_kmPlan,{mode:'numeric',unit:'km',hint:t==='lim'||!t?'Acima do limite entra o excedente':'Tudo o que você roda, com o deslocamento'})}
@@ -1738,7 +1769,8 @@ function limparDia(d){
   const o={uber:r2(nn(d.uber)),n99:r2(nn(d.n99)),receitas:limparLista(d.receitas,20),horas:Math.min(24,r2(nn(d.horas))),abast:r2(nn(d.abast)),corridas:Math.round(nn(d.corridas)),gastos:limparLista(d.gastos,40)};
   if(nn(d.alim)>0)o.gastos.push({nome:'Alimentação',valor:r2(nn(d.alim))});if(nn(d.outros)>0)o.gastos.push({nome:'Outros',valor:r2(nn(d.outros))});
   if(nn(d.odoIni)>0&&nn(d.odoFim)>=nn(d.odoIni)){o.odoIni=Math.round(nn(d.odoIni));o.odoFim=Math.round(nn(d.odoFim))}else if(nn(d.km)>0)o.km=r2(nn(d.km));
-  const al=Math.round(nn(d.abastL)*1000)/1000;if(al>0)o.abastL=Math.min(500,al);
+  const al=Math.round(nn(d.abastL)*1000)/1000;if(al>0){o.abastL=Math.min(500,al);if(d.abastT==='gnv')o.abastT='gnv'} // quantidade em m³ quando é GNV
+  const a2=r2(nn(d.abast2));if(a2>0)o.abast2=a2; // gasolina ou etanol posto no tanque de um carro a GNV
   const kd=kmDoDia(o);if(d.desl!=null&&isFinite(Number(d.desl))&&kd>0)o.desl=Math.min(r2(nn(d.desl)),kd); // deslocamento: nunca maior que os km do dia
   if(d.deslMin!=null&&isFinite(Number(d.deslMin)))o.deslMin=Math.min(720,Math.round(nn(d.deslMin))); // tempo do trajeto, em minutos
   if(d.est)o.est=true;if(d.lote)o.lote=String(d.lote).slice(0,24);
@@ -1748,8 +1780,8 @@ function limparDia(d){
 function limparCfg(c){
   const b=normCfg(c),tp=x=>x==='proprio'||x==='livre'||x==='lim';
   return {tipo:b.tipo,parcela:r2(nn(b.parcela)),seguro:r2(nn(b.seguro)),ipva:r2(nn(b.ipva)),manutMes:r2(nn(b.manutMes)),deslDia:Math.min(1000,r2(nn(b.deslDia))),deslMin:Math.min(720,Math.round(nn(b.deslMin))),
-    aluguel:r2(nn(b.aluguel)),kmLimite:Math.round(nn(b.kmLimite)),kmExced:r2(nn(b.kmExced)),inicioSem:Math.min(6,Math.max(0,Math.round(nn(b.inicioSem)))),combTipo:b.combTipo==='etanol'?'etanol':'gasolina',
-    precoComb:r2(nn(b.precoComb)),consumoGas:r2(nn(b.consumoGas)),consumoEta:r2(nn(b.consumoEta)),metaMensal:r2(nn(b.metaMensal)),kmPlan:Math.round(nn(b.kmPlan)),kmPessSem:Math.round(nn(b.kmPessSem)),
+    aluguel:r2(nn(b.aluguel)),kmLimite:Math.round(nn(b.kmLimite)),kmExced:r2(nn(b.kmExced)),inicioSem:Math.min(6,Math.max(0,Math.round(nn(b.inicioSem)))),combTipo:b.combTipo,
+    precoComb:r2(nn(b.precoComb)),consumoGas:r2(nn(b.consumoGas)),consumoEta:r2(nn(b.consumoEta)),consumoGnv:r2(nn(b.consumoGnv)),metaMensal:r2(nn(b.metaMensal)),kmPlan:Math.round(nn(b.kmPlan)),kmPessSem:Math.round(nn(b.kmPessSem)),
     diasSem:Math.min(7,Math.max(1,Math.round(nn(b.diasSem))||6)),horasDia:Math.min(24,nn(b.horasDia)||10),despDia:r2(nn(b.despDia)),aprov:Math.min(100,Math.max(10,nn(b.aprov)||70)),invest:r2(nn(b.invest)),
     planos:(Array.isArray(b.planos)?b.planos:[]).slice(0,8).map(p=>({nome:String((p&&p.nome)||'Plano').slice(0,30),aluguel:r2(nn(p&&p.aluguel)),kmLimite:Math.round(nn(p&&p.kmLimite)),kmExced:r2(nn(p&&p.kmExced))})),
     planoHist:(Array.isArray(b.planoHist)?b.planoHist:[]).filter(h=>h&&/^\d{4}-\d{2}-\d{2}$/.test(String(h.ate))).slice(-12).map(h=>Object.assign({ate:String(h.ate),aluguel:r2(nn(h.aluguel)),kmLimite:Math.round(nn(h.kmLimite)),kmExced:r2(nn(h.kmExced))},tp(h.tipo)?{tipo:h.tipo}:{})),
@@ -1976,6 +2008,9 @@ view.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='f_data'&&t.value)setData(t.value);
   else if(t.id==='f_print'){lerPrints(t.files)}
+  else if(t.id==='c_combTipo'){ // trocar o combustível muda os campos: litro ou m³. Entre GNV e líquido o preço antigo não serve, então o campo é limpo
+    const dc=syncCfg(),ant=dc.combAnt||'gasolina',novo=t.value;if((ant==='gnv')!==(novo==='gnv'))dc.v.c_precoComb='';
+    dc.combAnt=novo;dc.dirty=true;clearErr();render(true)}
   else if((t.id==='q_de'||t.id==='q_ate')&&S.per&&!S.per.fila){S.per[t.id==='q_de'?'de':'ate']=t.value>hojeStr()?hojeStr():t.value;clearErr();render(true)}
 });
 // gráficos: tocar, arrastar ou usar as setas mostra a semana
@@ -2001,7 +2036,8 @@ const A={
     const receitas=fontesDoDia().map(n=>({nome:String(n).slice(0,20),valor:r2(num(dr.rec[n]))})).filter(x=>x.valor>0);
     const doc={uber:r2(num(v.f_uber)),n99:r2(num(v.f_n99)),receitas:receitas,horas:r2(num(v.f_horas)),abast:r2(num(v.f_abast)),corridas:Math.round(num(v.f_corridas)),gastos:gastos};
     const fat=doc.uber+doc.n99+receitas.reduce((a,x)=>a+x.valor,0);
-    const lit=Math.round(num(v.f_litros)*1000)/1000;if(lit>0)doc.abastL=lit;
+    const lit=Math.round(num(v.f_litros)*1000)/1000;if(lit>0){doc.abastL=lit;if(dr.gnv)doc.abastT='gnv'} // a quantidade guarda a unidade: m³ quando é GNV
+    const ab2=r2(num(v.f_abast2));if(ab2>0)doc.abast2=ab2; // gasolina ou etanol posto no tanque de um carro a GNV
     const o=dr.oc;let ocDoc=null;
     if(o.aberta&&(o.tipo||String(o.nota).trim()||o.parado)){
       if(!o.tipo){fail('oc','Escolha o tipo da ocorrência.');return}
@@ -2031,9 +2067,9 @@ const A={
       else if(doc.horas+mins/60>24)err='As horas online somadas ao tempo do trajeto passam de 24 horas. Confira os números.';
       else if(mins>0||!antes||antes.deslMin!=null)doc.deslMin=mins;
     }
-    if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0)&&!gastos.length&&!ocDoc&&!(doc.abast>0)&&!(lit>0))err='Informe ao menos uma receita, a quilometragem, um abastecimento, uma despesa ou uma ocorrência.';
+    if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0)&&!gastos.length&&!ocDoc&&!(doc.abast>0)&&!(lit>0)&&!(ab2>0))err='Informe ao menos uma receita, a quilometragem, um abastecimento, uma despesa ou uma ocorrência.';
     if(!err&&doc.horas>24)err='As horas online passam de 24. Confira o número.';
-    if(!err&&lit>300)err='Os litros abastecidos passam de 300. Confira o número.';
+    if(!err&&lit>300)err=(dr.gnv?'Os metros cúbicos abastecidos':'Os litros abastecidos')+' passam de 300. Confira o número.';
     if(err){fail('fim',err);return}
     b.disabled=true;clearErr();
     await saveDia(S.data,doc);
@@ -2156,7 +2192,7 @@ const A={
     // cada modalidade guarda só o que é dela: sem limite não há km excedente, e no carro próprio o custo fixo da semana entra no lugar do aluguel
     const lim=tipo==='lim',prop=tipo==='proprio',fixo={parcela:prop?r2(num(v.c_parcela)):0,seguro:prop?r2(num(v.c_seguro)):0,ipva:prop?r2(num(v.c_ipva)):0,manutMes:prop?r2(num(v.c_manutMes)):0};
     const c=Object.assign({tipo:tipo,aluguel:prop?custoFixoSemana(fixo):r2(num(v.c_aluguel)),kmLimite:lim?Math.round(num(v.c_kmLimite)):0,kmExced:lim?r2(num(v.c_kmExced)):0,inicioSem:Math.min(6,Math.max(0,Number(v.c_inicioSem)||0)),
-      combTipo:v.c_combTipo==='etanol'?'etanol':'gasolina',precoComb:r2(num(v.c_precoComb)),consumoGas:r2(num(v.c_consumoGas)),consumoEta:r2(num(v.c_consumoEta)),
+      combTipo:v.c_combTipo==='etanol'||v.c_combTipo==='gnv'?v.c_combTipo:'gasolina',precoComb:r2(num(v.c_precoComb)),consumoGas:r2(num(v.c_consumoGas)),consumoEta:r2(num(v.c_consumoEta)),consumoGnv:r2(num(v.c_consumoGnv)),
       metaMensal:r2(num(v.c_metaMensal)),kmPlan:Math.round(num(v.c_kmPlan))||(lim?Math.round(num(v.c_kmLimite)):0),kmPessSem:Math.round(num(v.c_kmPessSem)),deslDia:Math.min(1000,r2(num(v.c_deslDia))),deslMin:Math.round(num(v.c_deslMin)),
       diasSem:Math.min(7,Math.max(1,Math.round(num(v.c_diasSem))||6)),horasDia:Math.min(24,num(v.c_horasDia)||10),despDia:r2(num(v.c_despDia)),
       aprov:Math.min(100,Math.max(10,num(v.c_aprov)||70)),invest:r2(num(v.c_invest)),planos:old?old.planos:[],planoHist:old?old.planoHist:[],fontes:old?old.fontes:[],
@@ -2164,8 +2200,9 @@ const A={
     // diz qual campo falta, em vez de uma lista genérica
     const falta=!prop&&!(c.aluguel>0)?'Informe o aluguel por semana.':lim&&!(c.kmLimite>0)?'Informe o limite de km por semana do plano.'
       :!lim&&!(c.kmPlan>0)?'Informe quantos km você roda por semana, em Rotina e meta. Sem limite de km, as contas partem desse número.'
-      :!(c.precoComb>0)?'Informe o preço do litro do combustível.':!(c.consumoGas>0||c.consumoEta>0)?'Informe o consumo do carro, em km por litro.':'';
-    if(falta||!cfgOk(c)){fail('cfg',falta||'Preencha os dados do carro, o preço do litro e o consumo.');return}
+      :!(c.precoComb>0)?(c.combTipo==='gnv'?'Informe o preço do m³ do GNV.':'Informe o preço do litro do combustível.')
+      :c.combTipo==='gnv'?(!(c.consumoGnv>0)?'Informe o consumo do carro no GNV, em km por m³.':''):!(c.consumoGas>0||c.consumoEta>0)?'Informe o consumo do carro, em km por litro.':'';
+    if(falta||!cfgOk(c)){fail('cfg',falta||'Preencha os dados do carro, o preço do combustível e o consumo.');return}
     if(c.deslMin>720){fail('cfg','O tempo do trajeto passa de 12 horas por dia. Confira o número: ele é em minutos.');return}
     if(c.horasDia+c.deslMin/60>24){fail('cfg','As horas online por dia somadas ao tempo do trajeto passam de 24 horas. Confira os números.');return}
     const kmDesl=c.deslDia*c.diasSem;
