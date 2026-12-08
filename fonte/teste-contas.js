@@ -287,6 +287,24 @@ eq('mes: custo do deslocamento', rmL.combDesl, 61); eq('mes: sobra desconta o de
 const cpL = c.compararPlanos(livre, 0.5, 1800, 2).filter(p => p.atual)[0];
 eq('comparar planos: km livre sem excedente', cpL.exc, 0); eq('comparar planos: sobra com deslocamento', cpL.sobra, 1320);
 
+// tempo do trajeto de casa até a área de trabalho: não é hora online; mostra quanto rende a hora contando o trajeto
+const diasT = {
+  '2026-12-07': { uber: 300, n99: 100, km: 226, horas: 9, desl: 46, deslMin: 80, gastos: [] },
+  '2026-12-08': { uber: 200, n99: 0, km: 150, horas: 7, deslMin: 60, gastos: [] },
+  '2026-12-09': { uber: 100, n99: 0, km: 100, horas: 4, gastos: [] },
+};
+const DT = c.derivar(diasT);
+eq('tempo do trajeto: horas do dia', DT['2026-12-07'].deslH, 80 / 60); eq('dia sem tempo do trajeto', DT['2026-12-09'].deslH, 0);
+const rT = c.resultadoDia(livre, 0.5, DT['2026-12-07'], c.planoDe(livre, '2026-12-07'));
+eq('tempo do trajeto: R$/hora online nao muda', rT.rh, 400 / 9); eq('tempo do trajeto: R$/hora com o trajeto', rT.rhDesl, 400 / (9 + 80 / 60));
+eq('tempo do trajeto nao muda a sobra do dia', rT.lucro, 400 - 90 - 23 - 150);
+const wT = c.resultadoSemana(livre, 0.5, DT, '2026-12-07');
+eq('semana: horas no trajeto', wT.deslH, 140 / 60); eq('semana: R$/hora com o trajeto', wT.rhDesl, 700 / (20 + 140 / 60)); eq('semana: R$/hora online', wT.rh, 700 / 20);
+eq('mes: R$/hora com o trajeto', c.resultadoMes(livre, 0.5, DT, 2026, 12, '2026-12-11').rhDesl, 700 / (20 + 140 / 60));
+eq('sem tempo do trajeto: igual ao R$/hora online', w.rhDesl, w.rh);
+eq('dia sem horas online: sem R$/hora com o trajeto', c.resultadoDia(livre, 0.5, c.derivar({ '2026-12-07': { uber: 100, km: 50, deslMin: 60 } })['2026-12-07'], c.planoDe(livre, '2026-12-07')).rhDesl, 0);
+eq('tempo do trajeto no plano: sem valor vale zero', c.normCfg({}).deslMin, 0); eq('tempo do trajeto no plano: guardado', c.normCfg({ deslMin: 80 }).deslMin, 80);
+
 console.log(fails ? fails + ' FALHAS' : 'TODAS AS CONTAS CONFEREM');
 
 // harness para o navegador: página + armazenamento e leitura de imagem simulados

@@ -163,6 +163,7 @@ button:focus-visible,.filebtn:focus-within{outline:2px solid var(--accent);outli
 .hint strong{color:var(--ink);font-weight:600}
 .hint.big{font-size:.95rem}
 .hint:empty{display:none}
+.hint.ld{margin-top:.4rem} /* explicação logo abaixo de uma grade de campos */
 .daterow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.55rem;align-items:center}
 .daterow input{min-width:0;font-size:1.3rem;padding-inline:.6rem}
 .navt{font-size:1.25rem;text-align:center;font-family:var(--display);font-weight:600;letter-spacing:0}
@@ -396,13 +397,14 @@ function custoFixoSemana(c){
 function normCfg(raw){
   const c=Object.assign({aluguel:0,kmLimite:1500,kmExced:0,inicioSem:1,combTipo:'gasolina',precoComb:0,consumoGas:0,consumoEta:0,
     metaMensal:0,kmPlan:0,kmPessSem:0,diasSem:6,horasDia:10,despDia:0,aprov:70,invest:0,planos:[],planoHist:[],fontes:[],manut:[],alugSem:{},odo:null,
-    tipo:'lim',parcela:0,seguro:0,ipva:0,manutMes:0,deslDia:0},raw||{});
+    tipo:'lim',parcela:0,seguro:0,ipva:0,manutMes:0,deslDia:0,deslMin:0},raw||{});
   // modalidade do carro: alugado com limite de km (lim), alugado com km livre (livre) ou próprio/financiado (proprio).
   // Sem limite não há excedente; no carro próprio, o custo fixo da semana entra no lugar do aluguel
   c.tipo=c.tipo==='livre'||c.tipo==='proprio'?c.tipo:'lim';
   if(c.tipo!=='lim'){c.kmLimite=0;c.kmExced=0}
   if(c.tipo==='proprio')c.aluguel=custoFixoSemana(c);
   if(!(c.deslDia>0))c.deslDia=0;
+  if(!(c.deslMin>0))c.deslMin=0; // tempo do trajeto de casa até a área de trabalho, em minutos por dia (ida e volta)
   if(!Array.isArray(c.manut))c.manut=[];
   if(!c.alugSem||typeof c.alugSem!=='object'||Array.isArray(c.alugSem))c.alugSem={};
   if(!(c.odo&&typeof c.odo==='object'&&c.odo.km>0&&c.odo.em))c.odo=null;
@@ -439,6 +441,7 @@ function derivar(dias){
     }else{kmDia=d.km||0;if(last!=null)manual+=kmDia}
     // deslocamento de casa até a área de trabalho: sai dos km do dia e é contado à parte, como despesa, não como km de trabalho
     const desl=Math.min(d.desl>0?Number(d.desl):0,kmDia),km=kmDia-desl;
+    const deslH=d.deslMin>0?Number(d.deslMin)/60:0; // tempo do trajeto, em horas: não é hora online
     const gastos=Array.isArray(d.gastos)?d.gastos:[];
     let desp=(d.alim||0)+(d.outros||0);for(const g of gastos)desp+=(g&&g.valor>0)?g.valor:0;
     // outras fontes de receita além de Uber e 99 (particular, outro aplicativo)
@@ -447,7 +450,7 @@ function derivar(dias){
     const oc=(d.oc&&typeof d.oc==='object'&&d.oc.tipo)?{tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:d.oc.horas>0?d.oc.horas:0}:null;
     const ativo=((d.uber||0)+(d.n99||0)+outras)>0||kmDia>0||(d.horas||0)>0; // dia com trabalho de verdade
     out[id]={uber:d.uber||0,n99:d.n99||0,outras:outras,receitas:receitas,horas:d.horas||0,abast:d.abast||0,abastL:d.abastL>0?d.abastL:0,corridas:d.corridas||0,
-      odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,desl:desl,kmPess:kmPess,kmTot:kmDia+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est,oc:oc,parado:!!(oc&&oc.parado),ativo:ativo};
+      odoIni:d.odoIni||0,odoFim:d.odoFim||0,km:km,desl:desl,deslH:deslH,kmPess:kmPess,kmTot:kmDia+kmPess,odo:odo,desp:desp,gastos:gastos,est:!!d.est,oc:oc,parado:!!(oc&&oc.parado),ativo:ativo};
   }
   return out;
 }
@@ -529,16 +532,18 @@ function minimos(cfg,ckm,alugSemana){
 function somaDias(lista){
   // n conta só os dias trabalhados; um dia só com ocorrência ou despesa não entra nas médias.
   // km = km de trabalho (no turno); desl = deslocamento de casa até a área de trabalho; kmPess = fora do turno
-  const s={fat:0,uber:0,n99:0,outras:0,km:0,desl:0,kmPess:0,kmTot:0,horas:0,desp:0,abast:0,corridas:0,n:0,parados:0,ocs:0};
-  for(const d of lista){s.uber+=d.uber;s.n99+=d.n99;s.outras+=d.outras||0;s.km+=d.km;s.desl+=d.desl||0;s.kmPess+=d.kmPess;s.horas+=d.horas;s.desp+=d.desp;s.abast+=d.abast;s.corridas+=d.corridas;
+  const s={fat:0,uber:0,n99:0,outras:0,km:0,desl:0,deslH:0,kmPess:0,kmTot:0,horas:0,desp:0,abast:0,corridas:0,n:0,parados:0,ocs:0};
+  for(const d of lista){s.uber+=d.uber;s.n99+=d.n99;s.outras+=d.outras||0;s.km+=d.km;s.desl+=d.desl||0;s.deslH+=d.deslH||0;s.kmPess+=d.kmPess;s.horas+=d.horas;s.desp+=d.desp;s.abast+=d.abast;s.corridas+=d.corridas;
     if(d.ativo!==false)s.n++;if(d.parado)s.parados++;if(d.oc)s.ocs++}
   s.fat=s.uber+s.n99+s.outras;s.kmTot=s.km+s.desl+s.kmPess;return s;
 }
+// rendimento por hora contando o tempo do trajeto de casa até a área de trabalho, além das horas online
+function rhComTrajeto(s){return s.horas>0?s.fat/(s.horas+s.deslH):0}
 function resultadoDia(cfg,ckm,d,plano){
   const p=plano||cfg;const s=somaDias([d]);const comb=s.km*ckm,combFora=s.kmPess*ckm,combDesl=s.desl*ckm;
   const alug=p.aluguel/(cfg.diasSem>0?cfg.diasSem:7);
   const lucro=s.fat-comb-combFora-combDesl-s.desp-alug;
-  return Object.assign(s,{comb:comb,combFora:combFora,combDesl:combDesl,alug:alug,lucro:lucro,rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
+  return Object.assign(s,{comb:comb,combFora:combFora,combDesl:combDesl,alug:alug,lucro:lucro,rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0,rhDesl:rhComTrajeto(s)});
 }
 function resultadoSemana(cfg,ckm,D,inicio){
   const p=planoDe(cfg,inicio);const lista=[];
@@ -553,7 +558,7 @@ function resultadoSemana(cfg,ckm,D,inicio){
   // quanto cada km restante precisa faturar para a semana fechar a meta (já pagando o próprio combustível)
   const precisaKm=kmRest>0?Math.max(0,falta)/kmRest+ckm:null;
   return Object.assign(s,{lista:lista,plano:p,semLimite:!lim,comb:comb,combFora:combFora,combDesl:combDesl,kmExc:kmExc,custoExc:custoExc,lucro:lucro,kmRest:kmRest,falta:falta,
-    precisaKm:precisaKm,metaSem:metaSem,rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
+    precisaKm:precisaKm,metaSem:metaSem,rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0,rhDesl:rhComTrajeto(s)});
 }
 // meta de hoje: o que falta da semana dividido pelos dias de trabalho que restam
 function orcamentoDia(cfg,ckm,D,data){
@@ -588,7 +593,7 @@ function resultadoMes(cfg,ckm,D,ano,mes,hoje){
   const fatDia=s.n>0?s.fat/s.n:0,rhMes=s.horas>0?s.fat/s.horas:0;let hParc=0;for(const o of ocs){if(!o.parado)hParc+=o.horas||0}
   const perda=s.parados*fatDia+hParc*rhMes;
   return Object.assign(s,{ocorrencias:ocs,perda:perda,fatDia:fatDia,lista:lista,alug:alug,temAlug:temAlug,temProp:temProp,comb:comb,combFora:combFora,combDesl:combDesl,custoExc:custoExc,lucro:lucro,proj:proj,corridos:corridos,diasNoMes:diasNoMes,
-    rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0});
+    rkm:s.km>0?s.fat/s.km:0,rh:s.horas>0?s.fat/s.horas:0,rhDesl:rhComTrajeto(s)});
 }
 // saldo da operação: soma do que sobrou em cada semana do plano, da primeira semana lançada até a atual.
 // O aluguel entra inteiro no começo de cada semana, como é pago; o combustível entra pelos km rodados.
@@ -722,6 +727,7 @@ const inp=n=>n?String(r2(n)).replace('.',','):'';
 const inp3=n=>n?String(Math.round(n*1000)/1000).replace('.',','):''; // litros: até três casas
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const hrs=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const hm=h=>{const m=Math.round((isFinite(h)?h:0)*60),a=Math.floor(m/60),b=m%60;return a?a+' h'+(b?' '+pad(b):''):b+' min'}; // duração por extenso: 1 h 20, 40 min, 9 h
 const hojeStr=()=>ymd(new Date());
 const dm=id=>{const d=parseYmd(id);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
 const dataBonita=id=>DOW[parseYmd(id).getDay()]+', '+dm(id);
@@ -800,7 +806,7 @@ function avisoLocal(){
 async function boot(){
   const use=n=>{try{return window.claude&&window.claude.use?window.claude.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
   const pr=lsGet('cv_precos',null);if(pr&&typeof pr==='object'){S.precos.p_e=String(pr.p_e||'');S.precos.p_g=String(pr.p_g||'')}
-  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();if(dl.v.f_litros==null)dl.v.f_litros='';if(dl.v.f_desl==null)dl.v.f_desl='';S.draft=dl}
+  const dl=lsGet('cv_draft',null);if(dl&&dl.data===S.data&&dl.dirty&&dl.v&&Array.isArray(dl.gastos)){if(!dl.rec||typeof dl.rec!=='object')dl.rec={};if(!dl.oc||typeof dl.oc!=='object')dl.oc=ocVazia();if(dl.v.f_litros==null)dl.v.f_litros='';if(dl.v.f_desl==null)dl.v.f_desl='';if(dl.v.f_deslMin==null)dl.v.f_deslMin='';S.draft=dl}
   // leitura de prints: só aparece onde esta tela pode enviar imagens ao Claude
   use('sample').then(async s=>{ if(!s)return; const lim=await s.limits().catch(()=>null);
     if(lim&&lim.images){sample=s;podeImagem=true;S.maxImg=Math.max(1,Math.min(4,lim.images.maxCount||1));S.maxBytes=lim.images.maxInputBytes||0;
@@ -914,10 +920,11 @@ function blocoFontes(){ // adicionar uma fonte de receita (particular, outro apl
 function getDraft(){
   if(S.draft&&S.draft.data===S.data&&S.draft.dirty)return S.draft;
   const d=S.dias[S.data]||null;
-  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_desl:'',f_horas:'',f_abast:'',f_litros:'',f_corridas:'',g_nome:'',g_valor:''};
+  const v={f_uber:'',f_n99:'',f_odoIni:'',f_odoFim:'',f_km:'',f_desl:'',f_deslMin:'',f_horas:'',f_abast:'',f_litros:'',f_corridas:'',g_nome:'',g_valor:''};
   let gastos=[],kmManual=false,oc=ocVazia();const rec={};
-  // deslocamento de casa até a área de trabalho: num dia novo vem com o valor do plano; num dia já salvo, com o que foi salvo
-  if(d)v.f_desl=inp(d.desl);else if(S.cfg&&S.cfg.deslDia>0)v.f_desl=inp(S.cfg.deslDia);
+  // deslocamento de casa até a área de trabalho (km e tempo): num dia novo vem com os valores do plano; num dia já salvo, com o que foi salvo
+  if(d){v.f_desl=inp(d.desl);v.f_deslMin=inp(d.deslMin)}
+  else if(S.cfg){if(S.cfg.deslDia>0)v.f_desl=inp(S.cfg.deslDia);if(S.cfg.deslMin>0)v.f_deslMin=inp(S.cfg.deslMin)}
   if(d){v.f_uber=inp(d.uber);
     if(d.oc&&typeof d.oc==='object'&&d.oc.tipo)oc={aberta:true,tipo:String(d.oc.tipo),parado:!!d.oc.parado,nota:String(d.oc.nota||''),horas:inp(d.oc.horas)};v.f_n99=inp(d.n99);v.f_odoIni=inp(d.odoIni);v.f_odoFim=inp(d.odoFim);v.f_km=inp(d.km);v.f_horas=inp(d.horas);v.f_abast=inp(d.abast);v.f_litros=inp3(d.abastL);v.f_corridas=inp(d.corridas);
     if(Array.isArray(d.gastos))gastos=d.gastos.map(g=>({nome:String((g&&g.nome)||'Outros'),valor:Number(g&&g.valor)||0})).filter(g=>g.valor>0);
@@ -1062,6 +1069,7 @@ function relatorioDia(){
   <div class="rows">
     <div class="row"><span class="k">R$ por km no turno (mín. ${esc(brl(m.porKm))})</span><span class="v ${okKm?'pos':'neg'}">${esc(brl(r.rkm))}</span></div>
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(m.porHora))})</span><span class="v ${okH?'pos':'neg'}">${esc(brl(r.rh))}</span></div>
+    ${r.deslH>0&&r.horas>0?`<div class="row"><span class="k">R$ por hora contando o trajeto (${esc(hm(r.horas))} online + ${esc(hm(r.deslH))} de ida e volta)</span><span class="v">${esc(brl(r.rhDesl))}</span></div>`:''}
     ${r.corridas?`<div class="row"><span class="k">Média por corrida (${esc(n1(r.corridas))})</span><span class="v">${esc(brl(r.fat/r.corridas))}</span></div>`:''}
     ${d.abast>0||d.abastL>0?`<div class="row"><span class="k">Abastecido${d.abastL>0?' ('+esc(n1(d.abastL,1))+' L'+(d.abast>0?' a '+esc(brl(d.abast/d.abastL)):'')+')':''}</span><span class="v">${d.abast>0?esc(brl(d.abast)):esc(n1(d.abastL,1))+' L'}</span></div>`:''}
   </div>
@@ -1073,12 +1081,12 @@ function textoRelatorio(){
   const x=ctx(),c=x.c,ck=x.ck,m=x.m,d=S.D[S.data],ini=weekStart(S.data,c.inicioSem||0),r=resultadoDia(c,ck.v,d,planoDe(c,ini)),w=resultadoSemana(c,ck.v,S.D,ini);
   const g=gruposGastos([d]),rec=gruposReceita([d]);
   return [`Relatório de ${dataBonita(S.data)}`,`Faturamento: ${brl(r.fat)}${rec.length?' ('+rec.map(e=>e.nome+' '+brl(e.v)).join(' | ')+')':''}`,
-    `Km no turno: ${nk(r.km)}${r.desl>0?' | deslocamento: '+nk(r.desl):''}${r.kmPess>0?' | fora do turno: '+n1(r.kmPess):''} | Horas: ${hrs(r.horas)}`,
+    `Km no turno: ${nk(r.km)}${r.desl>0?' | deslocamento: '+nk(r.desl):''}${r.kmPess>0?' | fora do turno: '+n1(r.kmPess):''} | Horas: ${hrs(r.horas)}${r.deslH>0?' | trajeto: '+hm(r.deslH):''}`,
     `Combustível: ${brl(r.comb+r.combFora)}${r.desl>0?' | Deslocamento: '+brl(r.combDesl):''} | ${ehProprio(w.plano)?'Custo fixo do carro no dia':'Aluguel do dia'}: ${brl(r.alug)}`,
     g.length?'Despesas: '+g.map(e=>e.nome+' '+brl(e.v)).join(', '):'Despesas: nenhuma',
     d.oc?'Ocorrência: '+ocTexto(d.oc)+(d.oc.nota?'. '+d.oc.nota:''):'',
     `Sobrou no dia: ${brl(r.lucro)}`,
-    `R$/km: ${brl(r.rkm)} (mín. ${brl(m.porKm)}) | R$/hora: ${brl(r.rh)} (mín. ${brl(m.porHora)})`,
+    `R$/km: ${brl(r.rkm)} (mín. ${brl(m.porKm)}) | R$/hora: ${brl(r.rh)} (mín. ${brl(m.porHora)})${r.deslH>0&&r.horas>0?' | contando o trajeto: '+brl(r.rhDesl):''}`,
     `Semana: ${n1(w.kmTot)}${w.semLimite?'':' de '+n1(w.plano.kmLimite)} km | sobrou ${brl(w.lucro)} de ${brl(w.metaSem)}`].filter(l=>l).join('\n');
 }
 function formDia(d){
@@ -1092,12 +1100,13 @@ function formDia(d){
   rec+=S.addFonte?blocoFontes()+`<button class="linkbtn" id="b_nfHide">Cancelar</button>`
     :`<button class="linkbtn" id="b_nfShow">${ic('plus')}Adicionar outra fonte (particular, outro app)</button>`;
   // Rodagem. O deslocamento de casa até a área de trabalho só aparece para quem informou no plano (ou já tem no dia)
-  const comDesl=temDesl(dr);
+  const comDesl=temDesl(dr),comMin=temDeslMin(dr);
   const rod=`<div class="grid2">${dr.kmManual?fld('f_km',comDesl?'Km rodados no dia':'Km rodados no turno',v.f_km,{unit:'km'})
       :fld('f_odoIni','Hodômetro no início',v.f_odoIni,{mode:'numeric',unit:'km'})+fld('f_odoFim','Hodômetro no fim',v.f_odoFim,{mode:'numeric',unit:'km'})}</div>
     <div class="hint big" id="odoLine" role="status"></div>
     <button class="linkbtn" id="b_kmManual">${dr.kmManual?'Usar o hodômetro':'Não anotei o hodômetro'}</button>
-    ${comDesl?`<div class="grid1">${fld('f_desl','Deslocamento de casa até a área de trabalho',v.f_desl,{unit:'km',hint:'Ida e volta no dia. Não conta como km de trabalho: entra como despesa.'+(dr.kmManual?'':' Anote o hodômetro ao sair de casa e ao voltar.')})}</div>`:''}
+    ${comDesl||comMin?`<div><div class="grid2">${comDesl?fld('f_desl','Deslocamento',v.f_desl,{unit:'km'}):''}${comMin?fld('f_deslMin','Tempo do trajeto',v.f_deslMin,{mode:'numeric',unit:'min'}):''}</div>
+      <div class="hint ld">Ida e volta de casa até a área de trabalho, no dia.${comDesl?' Os km não contam como trabalho: entram como despesa.':''}${comMin?' O tempo não conta como hora online.':''}${comDesl&&!dr.kmManual?' Anote o hodômetro ao sair de casa e ao voltar.':''}</div></div>`:''}
     <div class="grid2">${fld('f_horas','Horas online',v.f_horas,{unit:'h'})}${fld('f_corridas','Corridas',v.f_corridas,{mode:'numeric',hint:'Opcional'})}</div>`;
   // Combustível
   const comb=`<div class="grid2">${money('f_abast','Abastecimento',v.f_abast,{hint:'Só se abasteceu hoje'})}${fld('f_litros','Litros',v.f_litros,{unit:'L',hint:'Para medir o consumo'})}</div>
@@ -1125,6 +1134,7 @@ function formDia(d){
   return sec('cash','g','Receitas',rec)+sec('gauge','b','Rodagem',rod)+sec('fuel','a','Combustível',comb)+sec('receipt','r','Despesas',desp)+ocSec+fim;
 }
 function temDesl(dr){return !!(S.cfg&&S.cfg.deslDia>0)||num(dr.v.f_desl)>0}
+function temDeslMin(dr){return !!(S.cfg&&S.cfg.deslMin>0)||num(dr.v.f_deslMin)>0} // tempo do trajeto: só para quem informou no plano (ou já tem no dia)
 function updOdo(){
   const el=$('#odoLine');if(!el)return;const dr=getDraft(),desl=temDesl(dr)?num(dr.v.f_desl):0,lim=!!(S.cfg&&S.cfg.kmLimite>0);
   // com deslocamento informado, mostra quanto do dia foi trabalho
@@ -1153,9 +1163,9 @@ function novoLote(){return Date.now().toString(36)+Math.random().toString(36).sl
 function abrirLote(id){
   const l=lotesDe(S.dias).filter(x=>x.id===id)[0];if(!l)return;
   const t=totaisLote(S.dias,l.dias),rec={};for(const n in t.rec)rec[n]=inp(t.rec[n]);
-  let dsl=0;for(const d of l.dias){const x=S.dias[d];if(x&&x.desl>dsl)dsl=x.desl} // deslocamento por dia já lançado neste período
+  let dsl=0,dmin=0;for(const d of l.dias){const x=S.dias[d];if(x&&x.desl>dsl)dsl=x.desl;if(x&&x.deslMin>dmin)dmin=x.deslMin} // deslocamento por dia (km e tempo) já lançado neste período
   S.per={edit:{id:l.id,lote:l.lote,dias:l.dias.slice()},de:l.dias[0],ate:l.dias[l.dias.length-1],off:{},
-    v:{q_uber:inp(t.uber),q_n99:inp(t.n99),q_km:inp(t.km),q_desl:inp(dsl),q_horas:inp(t.horas),q_abast:inp(t.abast),q_desp:inp(t.desp),q_corridas:inp(t.corridas)},
+    v:{q_uber:inp(t.uber),q_n99:inp(t.n99),q_km:inp(t.km),q_desl:inp(dsl),q_deslMin:inp(dmin),q_horas:inp(t.horas),q_abast:inp(t.abast),q_desp:inp(t.desp),q_corridas:inp(t.corridas)},
     rec:rec,fila:null,salvando:false,total:0,feitos:0,confDel:false};
   S.hist=false;clearErr();S.msg='';render(true);window.scrollTo(0,0);
 }
@@ -1177,7 +1187,8 @@ function renderPeriodo(){
     <div class="hint">Total de cada fonte no período.</div>
     ${S.addFonte?blocoFontes()+'<button class="linkbtn" id="b_nfHide">Cancelar</button>':`<button class="linkbtn" id="b_nfShow">${ic('plus')}Adicionar outra fonte (particular, outro app)</button>`}`;
   const rod=`<div class="grid2">${fld('q_km','Km rodados',v.q_km,{mode:'numeric',unit:'km',hint:'Total do período'})}${fld('q_horas','Horas online',v.q_horas,{unit:'h',hint:'Opcional'})}
-    ${fld('q_corridas','Corridas',v.q_corridas,{mode:'numeric',hint:'Opcional'})}${temDeslPer()?fld('q_desl','Deslocamento',v.q_desl,{unit:'km',hint:'Por dia, ida e volta de casa'}):''}</div>`;
+    ${fld('q_corridas','Corridas',v.q_corridas,{mode:'numeric',hint:'Opcional'})}${temDeslPer()?fld('q_desl','Deslocamento',v.q_desl,{unit:'km',hint:'Por dia, ida e volta de casa'}):''}
+    ${temMinPer()?fld('q_deslMin','Tempo do trajeto',v.q_deslMin,{mode:'numeric',unit:'min',hint:'Por dia, ida e volta'}):''}</div>`;
   const comb=`<div class="grid2">${money('q_abast','Abastecimento',v.q_abast,{hint:'Total gasto com combustível'})}</div>`;
   const desp=`<div class="grid2">${money('q_desp','Outras despesas',v.q_desp,{hint:'Lanche, lavagem, pedágio'})}</div>`;
   const fim=`<section class="card"><div class="hint big" id="perOut" role="status"></div>${errBox('per')}
@@ -1187,6 +1198,7 @@ function renderPeriodo(){
 }
 function totalRecPeriodo(){const p=S.per;let t=num(p.v.q_uber)+num(p.v.q_n99);for(const n of fontesPeriodo())t+=num(p.rec[n]);return t}
 function temDeslPer(){return !!(S.cfg&&S.cfg.deslDia>0)||num(S.per&&S.per.v.q_desl)>0} // deslocamento por dia, para quem informou no plano
+function temMinPer(){return !!(S.cfg&&S.cfg.deslMin>0)||num(S.per&&S.per.v.q_deslMin)>0} // tempo do trajeto por dia
 function updPer(){
   const el=$('#perOut');if(!el||!S.per)return;const p=S.per,n=diasPeriodo().length;
   if(!p.de){el.textContent='Escolha o primeiro dia do período.';return}
@@ -1338,6 +1350,8 @@ function renderSemana(){
     <div class="row"><span class="k">R$ por km no turno (mín. ${esc(brl(m.porKm))})</span><span class="v ${w.rkm>=m.porKm?'pos':'neg'}">${esc(brl(w.rkm))}</span></div>
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(m.porHora))})</span><span class="v ${w.rh>=m.porHora?'pos':'neg'}">${esc(brl(w.rh))}</span></div>
     <div class="row"><span class="k">Horas online</span><span class="v">${esc(hrs(w.horas))} h</span></div>
+    ${w.deslH>0?`<div class="row"><span class="k">Tempo no trajeto de casa até a área de trabalho</span><span class="v">${esc(hm(w.deslH))}</span></div>
+    ${w.horas>0?`<div class="row"><span class="k">R$ por hora contando o trajeto</span><span class="v">${esc(brl(w.rhDesl))}</span></div>`:''}`:''}
   </div>${prop?'':linkAluguel(ini)}`);
   const rec=gruposReceita(w.lista);
   return nav+hero+contas+cardOcorrencias(w.lista,'Ocorrências da semana')+(rec.length>1?cardGrupos(rec,'cash','g','Receitas por fonte'):'')+cardGrupos(gruposGastos(w.lista),'receipt','r','Despesas por tipo')
@@ -1395,7 +1409,7 @@ function textoFechamento(ref){
     rotCusto(a.temAlug||!a.temProp&&!ehProprio(c),a.temProp)+': '+brl(a.alug)+' | Combustível: '+brl(a.comb+a.combFora)+(a.desl>0?' | Deslocamento: '+brl(a.combDesl):'')+(a.custoExc>0?' | Km excedente: '+brl(a.custoExc):''),
     'Despesas: '+(g.length?g.map(e=>e.nome+' '+brl(e.v)).join(', '):'nenhuma'),
     'Sobrou no mês: '+brl(a.lucro)+(c.metaMensal>0?' ('+n1(a.lucro/c.metaMensal*100)+'% da meta de '+brl(c.metaMensal)+')':''),
-    'R$/km: '+brl(a.rkm)+' | R$/hora: '+brl(a.rh)];
+    'R$/km: '+brl(a.rkm)+' | R$/hora: '+brl(a.rh)+(a.deslH>0&&a.horas>0?' | R$/hora contando o trajeto: '+brl(a.rhDesl)+' ('+hm(a.deslH)+' de ida e volta)':'')];
   if(a.ocorrencias.length){
     L.push('Ocorrências: '+a.ocorrencias.length+(a.perda>0?' (cerca de '+brl(a.perda)+' a menos de faturamento)':''));
     for(const o of a.ocorrencias)L.push('- '+dm(o.id)+' '+ocTexto(o)+(o.nota?': '+o.nota:''));
@@ -1530,6 +1544,7 @@ function renderMes(){
     <div class="row total"><span class="k">Sobrou no mês</span><span class="v ${r.lucro>=0?'pos':'neg'}">${esc(brl(r.lucro))}</span></div>
     <div class="row"><span class="k">R$ por km no turno (mín. ${esc(brl(mi.porKm))})</span><span class="v ${r.rkm>=mi.porKm?'pos':'neg'}">${esc(brl(r.rkm))}</span></div>
     <div class="row"><span class="k">R$ por hora (mín. ${esc(brl(mi.porHora))})</span><span class="v ${r.rh>=mi.porHora?'pos':'neg'}">${esc(brl(r.rh))}</span></div>
+    ${r.deslH>0&&r.horas>0?`<div class="row"><span class="k">R$ por hora contando o trajeto (${esc(hm(r.deslH))} de ida e volta no mês)</span><span class="v">${esc(brl(r.rhDesl))}</span></div>`:''}
     <div class="row"><span class="k">Abastecido no mês</span><span class="v">${esc(brl(r.abast))}</span></div>
   </div>`)+cardFechamento(ref,mesAtual)+
   cardOcorrencias(r.lista,'Ocorrências do mês',resumoOc)+
@@ -1605,7 +1620,7 @@ function updFuel(){
 }
 
 /* ---------- aba Plano ---------- */
-const CF=['aluguel','kmLimite','kmExced','precoComb','consumoGas','consumoEta','metaMensal','kmPlan','kmPessSem','diasSem','horasDia','despDia','aprov','invest','parcela','seguro','ipva','manutMes','deslDia'];
+const CF=['aluguel','kmLimite','kmExced','precoComb','consumoGas','consumoEta','metaMensal','kmPlan','kmPessSem','diasSem','horasDia','despDia','aprov','invest','parcela','seguro','ipva','manutMes','deslDia','deslMin'];
 // modalidades do carro: cada uma mostra os seus campos no plano
 const TIPOS=[['lim','Alugado com limite de km','Aluguel por semana, com o km excedente cobrado à parte.'],
   ['livre','Alugado com km livre','Aluguel fixo por semana, sem limite de quilometragem.'],
@@ -1627,15 +1642,24 @@ function updCarro(){ // carro próprio: mostra o custo fixo da semana conforme o
 }
 // dias lançados antes de existir o deslocamento: nenhum km deles foi separado como deslocamento
 function kmDoDia(d){return d&&d.odoIni>0&&d.odoFim>=d.odoIni?d.odoFim-d.odoIni:((d&&d.km)||0)}
-function diasSemDesl(){const out=[];for(const id in S.dias){const d=S.dias[id];if(d&&d.desl==null&&kmDoDia(d)>0)out.push(id)}return out.sort()}
+// o que falta em um dia já lançado, pelo que o plano tem hoje: os km de deslocamento, o tempo do trajeto, ou os dois
+function faltaDesl(d){
+  const c=S.cfg,o={};if(!c||!d||!(kmDoDia(d)>0))return null;
+  if(c.deslDia>0&&d.desl==null)o.desl=Math.min(r2(c.deslDia),kmDoDia(d));
+  if(c.deslMin>0&&d.deslMin==null)o.deslMin=d.desl===0?0:c.deslMin; // dia marcado sem deslocamento fica sem o tempo também
+  return o.desl!=null||o.deslMin!=null?o:null;
+}
+function diasSemDesl(){const out=[];for(const id in S.dias){if(faltaDesl(S.dias[id]))out.push(id)}return out.sort()}
 function blocoDeslAntigos(){
   const c=S.cfg,ok=S.deslMsg?`<div class="ok" role="status">${ic('check')}<span>${esc(S.deslMsg)}</span></div>`:'';
-  if(!c||!(c.deslDia>0))return '';
-  const n=diasSemDesl().length;if(!n)return ok;
+  if(!c||!(c.deslDia>0||c.deslMin>0))return '';
+  const ids=diasSemDesl(),n=ids.length;if(!n)return ok;
+  const semKm=ids.some(id=>faltaDesl(S.dias[id]).desl!=null),semMin=ids.some(id=>faltaDesl(S.dias[id]).deslMin!=null);
+  const oque=[semKm?nk(c.deslDia)+' km':'',semMin?hm(c.deslMin/60):''].filter(x=>x).join(' e '),neles=n>1?'Neles':'Nele';
   return `<h3>Deslocamento nos dias já lançados</h3>
-    <div class="note">${n>1?'Há '+n+' dias lançados':'Há 1 dia lançado'} sem o deslocamento separado. ${n>1?'Neles':'Nele'}, todos os km contam como trabalho.</div>${errBox('desl')}
-    ${S.deslRod?'<button disabled>Aplicando o deslocamento…</button>':`<button id="b_deslAplicar">${S.deslAp?'Toque de novo para aplicar a '+n+(n>1?' dias':' dia'):'Aplicar '+esc(nk(c.deslDia))+' km por dia a '+(n>1?'esses dias':'esse dia')}</button>`}
-    <div class="hint">O total rodado e o que sobrou em cada dia não mudam. Muda o R$ por km de trabalho, e o deslocamento passa a aparecer como despesa.</div>`;
+    <div class="note">${n>1?'Há '+n+' dias lançados':'Há 1 dia lançado'} sem ${semKm?'o deslocamento separado':'o tempo do trajeto'}. ${semKm?neles+', todos os km contam como trabalho.':neles+', o rendimento por hora ainda não conta a ida e a volta.'}</div>${errBox('desl')}
+    ${S.deslRod?'<button disabled>Aplicando o deslocamento…</button>':`<button id="b_deslAplicar">${S.deslAp?'Toque de novo para aplicar a '+n+(n>1?' dias':' dia'):'Aplicar '+esc(oque)+' por dia a '+(n>1?'esses dias':'esse dia')}</button>`}
+    <div class="hint">${semKm?'O total rodado e o que sobrou em cada dia não mudam. Muda o R$ por km de trabalho, e o deslocamento passa a aparecer como despesa.':'O que sobrou em cada dia não muda. Passa a aparecer quanto rende a hora contando o trajeto.'}</div>`;
 }
 function renderPlano(){
   const v=getDraftCfg().v,fontes=fontesAtivas(),t=v.c_tipo;
@@ -1672,12 +1696,13 @@ function renderPlano(){
     ${money('c_metaMensal','Meta de salário',v.c_metaMensal,{hint:'Por mês, limpo para você'})}
     ${fld('c_kmPlan','Km a rodar na semana',v.c_kmPlan,{mode:'numeric',unit:'km',hint:t==='lim'||!t?'Acima do limite entra o excedente':'Tudo o que você roda, com o deslocamento'})}
     ${fld('c_kmPessSem','Uso pessoal',v.c_kmPessSem,{mode:'numeric',unit:'km',hint:'Por semana: passeios, mercado'})}
-    ${fld('c_deslDia','Deslocamento por dia',v.c_deslDia,{unit:'km',hint:'Ida e volta de casa até a área de trabalho'})}
     ${money('c_despDia','Despesas por dia',v.c_despDia,{hint:'Média de lanche, água, lavagem'})}
+    ${fld('c_deslDia','Deslocamento por dia',v.c_deslDia,{unit:'km',hint:'Ida e volta de casa até a área de trabalho'})}
+    ${fld('c_deslMin','Tempo do trajeto',v.c_deslMin,{mode:'numeric',unit:'min',hint:'Minutos por dia, ida e volta'})}
     ${fld('c_diasSem','Dias por semana',v.c_diasSem,{mode:'numeric',hint:'Dias de trabalho'})}
     ${fld('c_horasDia','Horas online por dia',v.c_horasDia,{unit:'h'})}
     ${fld('c_aprov','Aproveitamento',v.c_aprov,{unit:'%',hint:'Parte do km e do tempo que aparece nas ofertas'})}</div>
-    <div class="hint big">Mora longe de onde trabalha? Informe o <strong>deslocamento por dia</strong>: esses km deixam de contar como trabalho e passam a aparecer como despesa nas contas. Se esse trajeto estava somado no uso pessoal, tire de lá para não contar duas vezes.</div>`;
+    <div class="hint big">Mora longe de onde trabalha? Informe o <strong>deslocamento por dia</strong>: esses km deixam de contar como trabalho e passam a aparecer como despesa nas contas. Com o <strong>tempo do trajeto</strong>, o app mostra também quanto rende a sua hora contando a ida e a volta. Se esse trajeto estava somado no uso pessoal, tire de lá para não contar duas vezes.</div>`;
   if(S.pendCfg){const pc=S.pendCfg,mudouTipo=pc.tipo!==S.cfg.tipo;
     rot+=verdict('warn',mudouTipo?'A modalidade do carro mudou.':pc.tipo==='proprio'?'O custo fixo do carro mudou.':pc.tipo==='livre'?'O aluguel mudou.':'O aluguel, o limite ou o excedente mudaram.','O que aconteceu?')+
     `<div class="stack"><button id="b_cfgCorrigir">Corrigi um erro</button><button id="b_cfgMudei">Mudei de carro ou de plano</button></div>
@@ -1715,13 +1740,14 @@ function limparDia(d){
   if(nn(d.odoIni)>0&&nn(d.odoFim)>=nn(d.odoIni)){o.odoIni=Math.round(nn(d.odoIni));o.odoFim=Math.round(nn(d.odoFim))}else if(nn(d.km)>0)o.km=r2(nn(d.km));
   const al=Math.round(nn(d.abastL)*1000)/1000;if(al>0)o.abastL=Math.min(500,al);
   const kd=kmDoDia(o);if(d.desl!=null&&isFinite(Number(d.desl))&&kd>0)o.desl=Math.min(r2(nn(d.desl)),kd); // deslocamento: nunca maior que os km do dia
+  if(d.deslMin!=null&&isFinite(Number(d.deslMin)))o.deslMin=Math.min(720,Math.round(nn(d.deslMin))); // tempo do trajeto, em minutos
   if(d.est)o.est=true;if(d.lote)o.lote=String(d.lote).slice(0,24);
   if(d.oc&&typeof d.oc==='object'&&d.oc.tipo){o.oc={tipo:String(d.oc.tipo).slice(0,30),parado:!!d.oc.parado,nota:String(d.oc.nota||'').slice(0,200)};if(!o.oc.parado&&nn(d.oc.horas)>0)o.oc.horas=Math.min(24,r2(nn(d.oc.horas)))}
   return o;
 }
 function limparCfg(c){
   const b=normCfg(c),tp=x=>x==='proprio'||x==='livre'||x==='lim';
-  return {tipo:b.tipo,parcela:r2(nn(b.parcela)),seguro:r2(nn(b.seguro)),ipva:r2(nn(b.ipva)),manutMes:r2(nn(b.manutMes)),deslDia:Math.min(1000,r2(nn(b.deslDia))),
+  return {tipo:b.tipo,parcela:r2(nn(b.parcela)),seguro:r2(nn(b.seguro)),ipva:r2(nn(b.ipva)),manutMes:r2(nn(b.manutMes)),deslDia:Math.min(1000,r2(nn(b.deslDia))),deslMin:Math.min(720,Math.round(nn(b.deslMin))),
     aluguel:r2(nn(b.aluguel)),kmLimite:Math.round(nn(b.kmLimite)),kmExced:r2(nn(b.kmExced)),inicioSem:Math.min(6,Math.max(0,Math.round(nn(b.inicioSem)))),combTipo:b.combTipo==='etanol'?'etanol':'gasolina',
     precoComb:r2(nn(b.precoComb)),consumoGas:r2(nn(b.consumoGas)),consumoEta:r2(nn(b.consumoEta)),metaMensal:r2(nn(b.metaMensal)),kmPlan:Math.round(nn(b.kmPlan)),kmPessSem:Math.round(nn(b.kmPessSem)),
     diasSem:Math.min(7,Math.max(1,Math.round(nn(b.diasSem))||6)),horasDia:Math.min(24,nn(b.horasDia)||10),despDia:r2(nn(b.despDia)),aprov:Math.min(100,Math.max(10,nn(b.aprov)||70)),invest:r2(nn(b.invest)),
@@ -1745,7 +1771,7 @@ function lerBackup(txt){
   const cfg=o.cfg&&typeof o.cfg==='object'?limparCfg(o.cfg):null;
   if(!n&&!cfg)return {erro:'A cópia está vazia.'};
   const tem=k=>Object.prototype.hasOwnProperty.call(o.cfg,k);
-  return {dias:dias,cfg:cfg,n:n,tem:cfg?{manut:Array.isArray(o.cfg.manut),odo:tem('odo'),desl:tem('deslDia')}:null};
+  return {dias:dias,cfg:cfg,n:n,tem:cfg?{manut:Array.isArray(o.cfg.manut),odo:tem('odo'),desl:tem('deslDia'),deslMin:tem('deslMin')}:null};
 }
 // plano que vem de uma cópia: os aluguéis informados por semana se juntam (na mesma semana vale o da cópia),
 // e o que uma cópia antiga não traz (manutenção, leitura do hodômetro, deslocamento por dia) continua como está neste aparelho
@@ -1755,6 +1781,7 @@ function juntarCfg(local,r){
   if(!r.tem.manut)c.manut=l.manut;
   if(!r.tem.odo)c.odo=l.odo;
   if(!r.tem.desl)c.deslDia=l.deslDia;
+  if(!r.tem.deslMin)c.deslMin=l.deslMin;
   return c;
 }
 function cardBackup(){
@@ -1884,7 +1911,8 @@ function cardDeOndeVem(){
     <div class="row"><span class="k">÷ ${esc(n1(c.aprov))}% de aproveitamento, por km da oferta</span><span class="v">${esc(brl(m.porKmOferta))}/km</span></div>
     <div class="row"><span class="k">÷ ${esc(n1(m.horasSem))} horas online</span><span class="v">${esc(brl(m.porHora))}/h</span></div>
     ${m.semLimite?'':`<div class="row"><span class="k">Km além do limite só compensa acima de</span><span class="v">${esc(brl(m.kmExtraMin))}/km</span></div>`}
-  </div>${ck.real?`<div class="hint">Pela estimativa do plano o combustível seria ${esc(brl(ck.est))}/km.</div>`:''}`);
+  </div>${ck.real?`<div class="hint">Pela estimativa do plano o combustível seria ${esc(brl(ck.est))}/km.</div>`:''}
+  ${c.deslMin>0?`<div class="hint">O mínimo por hora vale para as horas online. Com o trajeto, cada dia de trabalho soma ${esc(hm(c.horasDia+c.deslMin/60))} fora de casa: ${esc(hm(c.horasDia))} online e ${esc(hm(c.deslMin/60))} de ida e volta.</div>`:''}`);
 }
 function simDefaults(){const x=ctx();let km=0,fat=0;for(const id in S.D){km+=S.D[id].km;fat+=S.D[id].uber+S.D[id].n99+S.D[id].outras}
   const real=km>=300&&fat>0;return {km:x.c.kmPlan,rkm:real?fat/km:x.m.porKm,real:real}}
@@ -1996,6 +2024,13 @@ const A={
       if(dsl>kmDia)err='O deslocamento ('+nk(dsl)+' km) está maior que os km rodados no dia ('+nk(kmDia)+' km). Corrija um dos dois.';
       else if(dsl>0||!antes||antes.desl!=null)doc.desl=dsl; // um dia antigo, salvo antes de existir o deslocamento, continua sem ele se o campo ficar em branco
     }
+    // tempo do trajeto, em minutos: só em dia trabalhado; não é hora online
+    const mins=Math.round(num(v.f_deslMin));
+    if(!err&&temDeslMin(dr)&&(kmDia>0||doc.horas>0||fat>0)){
+      if(mins>720)err='O tempo do trajeto passa de 12 horas. Confira o número: ele é em minutos.';
+      else if(doc.horas+mins/60>24)err='As horas online somadas ao tempo do trajeto passam de 24 horas. Confira os números.';
+      else if(mins>0||!antes||antes.deslMin!=null)doc.deslMin=mins;
+    }
     if(!err&&!fat&&!(doc.km>0)&&!(doc.odoFim>0)&&!gastos.length&&!ocDoc&&!(doc.abast>0)&&!(lit>0))err='Informe ao menos uma receita, a quilometragem, um abastecimento, uma despesa ou uma ocorrência.';
     if(!err&&doc.horas>24)err='As horas online passam de 24. Confira o número.';
     if(!err&&lit>300)err='Os litros abastecidos passam de 300. Confira o número.';
@@ -2028,7 +2063,7 @@ const A={
     await saveCfg(Object.assign({},base,{fontes:lista}));
     S.nf='';S.addFonte=false;clearErr();render(true);
   },
-  b_periodo(){S.per={edit:null,de:'',ate:hojeStr(),off:{},v:{q_uber:'',q_n99:'',q_km:'',q_desl:S.cfg&&S.cfg.deslDia>0?inp(S.cfg.deslDia):'',q_horas:'',q_abast:'',q_desp:'',q_corridas:''},rec:{},fila:null,salvando:false,total:0,feitos:0,confDel:false};S.hist=false;clearErr();S.msg='';render(true);window.scrollTo(0,0)},
+  b_periodo(){S.per={edit:null,de:'',ate:hojeStr(),off:{},v:{q_uber:'',q_n99:'',q_km:'',q_desl:S.cfg&&S.cfg.deslDia>0?inp(S.cfg.deslDia):'',q_deslMin:S.cfg&&S.cfg.deslMin>0?inp(S.cfg.deslMin):'',q_horas:'',q_abast:'',q_desp:'',q_corridas:''},rec:{},fila:null,salvando:false,total:0,feitos:0,confDel:false};S.hist=false;clearErr();S.msg='';render(true);window.scrollTo(0,0)},
   b_perCancel(){const ed=S.per&&S.per.edit;S.per=null;S.hist=!!ed;clearErr();render(true);window.scrollTo(0,0)},
   async b_perSalvar(){
     const p=S.per;if(!p||p.salvando)return;
@@ -2044,17 +2079,20 @@ const A={
       else if(!n)err=p.edit?'Os dias deste período não existem mais.':'Nenhum dia livre selecionado no período.';
       else if(!fat&&!tot.km)err='Informe ao menos uma receita ou os km do período.';
       else if(tot.horas>24*n)err='As horas online passam de 24 por dia. Confira o número.';
+      else if(temMinPer()&&Math.round(num(v.q_deslMin))>720)err='O tempo do trajeto passa de 12 horas por dia. Confira o número: ele é em minutos.';
       if(err){fail('per',err);return}
       const R={};for(const k in tot)R[k]=ratear(tot[k],n,(k==='km'||k==='corridas')?0:2);
       const Rrec=recT.map(x=>ratear(x.total,n,2));
       const lote=p.edit&&p.edit.lote?p.edit.lote:novoLote();
       const comDesl=temDeslPer(),dsl=r2(num(v.q_desl)); // deslocamento por dia: sai dos km de trabalho de cada dia do período
+      const comMin=temMinPer(),dmin=Math.round(num(v.q_deslMin)); // tempo do trajeto por dia
       p.fila=ids.map((id,i)=>{
         // ao editar um período, as despesas lançadas à mão em cada dia são mantidas
         const outros=p.edit?(Array.isArray(S.dias[id].gastos)?S.dias[id].gastos:[]).filter(g=>g&&g.nome!=='Despesas do período'&&g.valor>0).map(g=>({nome:String(g.nome).slice(0,40),valor:r2(g.valor)})):[];
         const doc={uber:R.uber[i],n99:R.n99[i],receitas:recT.map((x,j)=>({nome:x.nome,valor:Rrec[j][i]})).filter(x=>x.valor>0),
           km:R.km[i],horas:R.horas[i],abast:R.abast[i],corridas:R.corridas[i],gastos:outros.concat(R.desp[i]>0?[{nome:'Despesas do período',valor:R.desp[i]}]:[]),est:true,lote:lote};
         if(comDesl&&doc.km>0)doc.desl=Math.min(dsl,doc.km);
+        if(comMin&&(doc.km>0||doc.horas>0||doc.uber+doc.n99>0))doc.deslMin=dmin;
         return {id:id,doc:doc}});
       p.total=n;p.feitos=0;
     }
@@ -2119,7 +2157,7 @@ const A={
     const lim=tipo==='lim',prop=tipo==='proprio',fixo={parcela:prop?r2(num(v.c_parcela)):0,seguro:prop?r2(num(v.c_seguro)):0,ipva:prop?r2(num(v.c_ipva)):0,manutMes:prop?r2(num(v.c_manutMes)):0};
     const c=Object.assign({tipo:tipo,aluguel:prop?custoFixoSemana(fixo):r2(num(v.c_aluguel)),kmLimite:lim?Math.round(num(v.c_kmLimite)):0,kmExced:lim?r2(num(v.c_kmExced)):0,inicioSem:Math.min(6,Math.max(0,Number(v.c_inicioSem)||0)),
       combTipo:v.c_combTipo==='etanol'?'etanol':'gasolina',precoComb:r2(num(v.c_precoComb)),consumoGas:r2(num(v.c_consumoGas)),consumoEta:r2(num(v.c_consumoEta)),
-      metaMensal:r2(num(v.c_metaMensal)),kmPlan:Math.round(num(v.c_kmPlan))||(lim?Math.round(num(v.c_kmLimite)):0),kmPessSem:Math.round(num(v.c_kmPessSem)),deslDia:Math.min(1000,r2(num(v.c_deslDia))),
+      metaMensal:r2(num(v.c_metaMensal)),kmPlan:Math.round(num(v.c_kmPlan))||(lim?Math.round(num(v.c_kmLimite)):0),kmPessSem:Math.round(num(v.c_kmPessSem)),deslDia:Math.min(1000,r2(num(v.c_deslDia))),deslMin:Math.round(num(v.c_deslMin)),
       diasSem:Math.min(7,Math.max(1,Math.round(num(v.c_diasSem))||6)),horasDia:Math.min(24,num(v.c_horasDia)||10),despDia:r2(num(v.c_despDia)),
       aprov:Math.min(100,Math.max(10,num(v.c_aprov)||70)),invest:r2(num(v.c_invest)),planos:old?old.planos:[],planoHist:old?old.planoHist:[],fontes:old?old.fontes:[],
       manut:old?old.manut:[],alugSem:old?old.alugSem:{},odo:old?old.odo:null},fixo); // o que não está neste formulário é mantido
@@ -2128,6 +2166,8 @@ const A={
       :!lim&&!(c.kmPlan>0)?'Informe quantos km você roda por semana, em Rotina e meta. Sem limite de km, as contas partem desse número.'
       :!(c.precoComb>0)?'Informe o preço do litro do combustível.':!(c.consumoGas>0||c.consumoEta>0)?'Informe o consumo do carro, em km por litro.':'';
     if(falta||!cfgOk(c)){fail('cfg',falta||'Preencha os dados do carro, o preço do litro e o consumo.');return}
+    if(c.deslMin>720){fail('cfg','O tempo do trajeto passa de 12 horas por dia. Confira o número: ele é em minutos.');return}
+    if(c.horasDia+c.deslMin/60>24){fail('cfg','As horas online por dia somadas ao tempo do trajeto passam de 24 horas. Confira os números.');return}
     const kmDesl=c.deslDia*c.diasSem;
     if(c.kmPessSem+kmDesl>=c.kmPlan){fail('cfg',kmDesl>0?'O uso pessoal e o deslocamento somam '+n1(c.kmPessSem+kmDesl)+' km por semana. Esse total precisa ser menor que os km que você pretende rodar ('+n1(c.kmPlan)+' km).'
       :'O uso pessoal por semana precisa ser menor que os km que você pretende rodar.');return}
@@ -2144,11 +2184,11 @@ const A={
     await gravarCfg(Object.assign({},c,{planoHist:hist.slice(-12)}));
   },
   async b_deslAplicar(b){ // separa o deslocamento nos dias lançados antes de ele existir no plano
-    const c=S.cfg,ids=diasSemDesl();if(!c||!(c.deslDia>0)||!ids.length||S.deslRod)return;
+    const c=S.cfg,ids=diasSemDesl();if(!c||!ids.length||S.deslRod)return;
     if(!S.deslAp){S.deslAp=true;S.deslMsg='';clearErr();render(true);return}
     S.deslAp=false;S.deslRod=true;b.disabled=true;let n=0; // deslRod: enquanto grava, o botão fica travado mesmo que a tela seja redesenhada
-    try{for(const id of ids){const d=S.dias[id];if(!d)continue;
-      await saveDia(id,Object.assign({},d,{desl:Math.min(r2(c.deslDia),kmDoDia(d))}));n++}}
+    try{for(const id of ids){const d=S.dias[id],f=faltaDesl(d);if(!f)continue; // só completa o que falta: o que já está no dia não é mexido
+      await saveDia(id,Object.assign({},d,f));n++}}
     catch(e){S.deslRod=false;fail('desl','O deslocamento foi aplicado a '+n+' de '+ids.length+' dias. Toque de novo para continuar com os que faltam.');return}
     S.deslRod=false;S.deslMsg='Deslocamento aplicado a '+n+(n===1?' dia.':' dias.')+' Para mudar um dia, abra o lançamento dele.';clearErr();render(true);
   },
