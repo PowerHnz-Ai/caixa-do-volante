@@ -8,6 +8,12 @@ Também faz o fechamento do mês, mostra a evolução semana a semana em gráfic
 
 É um app de página única que se instala na tela de início do telefone e funciona sem internet.
 
+## Leitor de ofertas no iPhone
+
+Uma página web não enxerga a tela de outro app, então a leitura das ofertas da Uber e da 99 é feita por um Atalho da Apple, que o motorista monta uma vez: dois toques atrás do iPhone tiram um print, o iPhone extrai o texto e o Atalho mostra um aviso com o valor por km, o valor por hora, a nota do passageiro, o lucro depois do combustível e se a oferta passa nos mínimos do plano.
+
+A conta roda dentro do Atalho, em uma ação do app gratuito Actions (de Sindre Sorhus, para iOS 26 ou mais novo). O código dessa ação é gerado na aba **Rua**, já com os mínimos e o custo do combustível do plano, e o passo a passo fica no mesmo cartão. A captura, a extração do texto e a conta rodam no próprio iPhone. A leitura foi montada a partir de ofertas reais dos dois apps e está coberta pelos testes; quando a tela de um deles muda e a leitura falha, o aviso mostra o texto lido para ela ser ajustada.
+
 ## Instalar no iPhone
 
 1. Abra o endereço do app no Safari.

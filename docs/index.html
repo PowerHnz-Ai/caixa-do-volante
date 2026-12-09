@@ -345,6 +345,13 @@ svg.chart:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .passos li{padding-left:.15rem}
 .passos li::marker{font-weight:700;color:var(--accent-t)}
 .card a{color:var(--accent-t);font-weight:600;text-decoration:underline;text-underline-offset:.16em}
+/* leitor de ofertas: prévia do aviso como ele chega no iPhone; a seta do passo a passo vira ao abrir */
+.avx{border:1px solid var(--line);border-radius:1.1rem;background:var(--sunk);box-shadow:var(--e-in);padding:.7rem .9rem .8rem;display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.avx-h{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;font-size:.88rem}
+.avx-h b{font-weight:700}
+.avx-h span{color:var(--muted)}
+.avx pre{margin:0;font:inherit;font-size:.95rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+button.linkbtn[aria-expanded="true"] .ic{transform:rotate(90deg)}
 
 /* tabela de bolso */
 .pocket{display:grid;grid-template-columns:1fr 1.14fr;gap:.75rem;align-items:start}
@@ -738,8 +745,146 @@ function tabelaBolso(m){
   return {kms:[2,3,4,5,6,8,10,12,15,20,25,30].map(function(k){return {k:k,v:up(k*m.porKmOferta)}}),
           mins:[5,10,15,20,25,30,40,50,60].map(function(t){return {t:t,v:up(t*m.porMinOferta)}})};
 }
+/* ---------- leitura de oferta de corrida, pelo texto que o Atalho do iPhone lê da tela ---------- */
+// numOferta, lerOferta, avaliarOferta e falaOferta viajam para dentro do Atalho como texto (ver codigoAtalho).
+// Por isso só usam o que existe em qualquer JavaScript, não dependem de mais nada da página, terminam cada
+// instrução com ponto e vírgula e não têm comentário de linha. Acento e emoji podem ficar: o código gerado troca por códigos.
+function numOferta(s,milhar){
+  s=String(s==null?'':s).replace(/\s/g,'');
+  if(s.indexOf(',')>=0&&s.indexOf('.')>=0){s=s.replace(/\./g,'').replace(',','.');}
+  else if(milhar&&/^\d{1,3}(\.\d{3})+$/.test(s)){s=s.replace(/\./g,'');}
+  else{s=s.replace(',','.');}
+  var n=parseFloat(s);
+  return isFinite(n)?n:0;
+}
+function lerOferta(texto){
+  var t=String(texto==null?'':texto).replace(/\r\n?/g,'\n').replace(/[^\S\n]/g,' ');
+  /* o aviso da leitura anterior ainda pode estar no alto da tela: as linhas dele saem antes de ler */
+  t=t.split('\n').filter(function(l){return !/(PASSA|QUASE|ABAIXO|CONFIRA) . R\$|R\$ ?\d+,\d\d . \d+,\d km|(Lucro|Prejuízo|mínimo) R\$|Não consegui ler a oferta|Texto lido:|Só achei um trecho|Leitura duvidosa/.test(l);}).join('\n');
+  var o={ok:false,valor:0,km:0,min:0,temMin:false,trechos:[],nota:0,corridas:0,novo:false,paradas:0,duvida:false,motivo:'',texto:t};
+  var m,i,ini,fim,ant,dep,v,h,mi,d,c,best=null,lim,linha,nAntes=0,nDepois=0;
+  /* trechos: tempo seguido da distancia, como "8min (3,3km)" na 99 e "Viagem de 20 minutos (11.8 km)" na Uber.
+     A distancia so pode estar na linha de baixo se vier entre parenteses */
+  var reT=/(?:(\d{1,2}) *h(?:oras?|rs?)?\.?(?: *(?:e +)?(\d{1,2})(?: *min(?:utos?)?\.?)?)?|(\d{1,3}) *min(?:utos?)?\.?)(?: *[(\[{]? *|\s*[(\[{]\s*)(\d{1,4}(?:[.,]\d{1,3})?) *(km|m)(?![a-zà-ÿ])/gi;
+  while((m=reT.exec(t))){
+    h=m[1]?parseInt(m[1],10):0;
+    mi=m[1]?(m[2]?parseInt(m[2],10):0):parseInt(m[3],10);
+    d=m[5].toLowerCase()==='m'?parseFloat(m[4].replace(/[.,]/g,''))/1000:numOferta(m[4]);
+    o.trechos.push({min:h*60+mi,km:d,em:m.index});
+  }
+  if(!o.trechos.length){
+    /* ordem invertida: distancia e depois o tempo, como "3,3 km - 8 min" */
+    var reB=/(\d{1,4}(?:[.,]\d{1,3})?) *km *[^0-9a-z\n]{0,4} *(?:(\d{1,2}) *h *)?(\d{1,3}) *min/gi;
+    while((m=reB.exec(t))){
+      o.trechos.push({min:(m[2]?parseInt(m[2],10)*60:0)+parseInt(m[3],10),km:numOferta(m[1]),em:m.index});
+    }
+  }
+  for(i=0;i<o.trechos.length;i++){
+    c=o.trechos[i];
+    o.km+=c.km;o.min+=c.min;
+    if(c.min>0&&c.km/(c.min/60)>150){o.duvida=true;}
+  }
+  o.temMin=o.min>0;
+  if(o.trechos.length===1){o.duvida=true;o.motivo='Só achei um trecho: falta a busca ou a viagem.';}
+  if(o.trechos.length>3){o.duvida=true;}
+  /* valor: o maior valor em dinheiro sozinho na linha, logo acima do primeiro trecho. Ficam de fora o
+     valor por km ("R$2,03/km") e os extras ("+R$ 5,75 incluido", "Taxa de deslocamento R$1,11") */
+  lim=o.trechos.length?o.trechos[0].em:t.length;
+  var reV=/(?:[RrUu] ?[Ss]? ?\$|\bRS(?= ?\d{1,4},\d{2})) *(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,5}(?:[.,]\d{1,2})?)/g;
+  while((m=reV.exec(t))){
+    ini=m.index;fim=ini+m[0].length;
+    dep=t.slice(fim,fim+16);ant=t.slice(Math.max(0,ini-3),ini);
+    if(/^ *(\/|por ) *(km|min|h)/i.test(dep)){continue;}
+    if(/^ *inclu/i.test(dep)||/\+ *$/.test(ant)){continue;}
+    v=numOferta(m[1],true);
+    if(!(v>0)){continue;}
+    linha=t.slice(t.lastIndexOf('\n',ini-1)+1,t.indexOf('\n',fim)<0?t.length:t.indexOf('\n',fim));
+    c={v:v,em:ini,so:/^[^0-9A-Za-zÀ-ÿ]*$/.test(linha.replace(m[0],'')),perto:ini<lim&&t.slice(fim,lim).split('\n').length<=9};
+    c.p=(c.em<lim?4:0)+(c.so?2:0)+(c.perto?1:0);
+    if(!best||c.p>best.p||(c.p===best.p&&c.v>best.v)){best=c;}
+  }
+  if(best){o.valor=best.v;}
+  /* nota do passageiro: de 1,00 a 5,00, com duas casas, sem ser dinheiro nem distancia.
+     Vale a ultima antes do primeiro trecho, que e onde a Uber e a 99 mostram; sem ela, a primeira depois */
+  var reN=/(^|[^0-9.,])([1-5][.,]\d{2})(?![0-9])/g;
+  while((m=reN.exec(t))){
+    ini=m.index+m[1].length;fim=ini+m[2].length;
+    ant=t.slice(Math.max(0,ini-6),ini);dep=t.slice(fim,fim+6);
+    if(/(\$|R ?S) *$/i.test(ant)){continue;}
+    if(/^ *(km|m\b|min|x|%|\/)/i.test(dep)){continue;}
+    v=numOferta(m[2]);
+    if(v>=1&&v<=5){if(ini<lim){nAntes=v;}else if(!nDepois){nDepois=v;}}
+  }
+  o.nota=nAntes||nDepois;
+  m=/(\d{1,6}) *(?:corridas|viagens)/i.exec(t);
+  if(m){o.corridas=parseInt(m[1],10);}
+  o.novo=!o.nota&&/passageir[oa]\s+nov[oa]|nov[oa]\s+passageir[oa]/i.test(t);
+  m=/(\d{1,2})\s*parada/i.exec(t);
+  if(m){o.paradas=parseInt(m[1],10);}
+  o.ok=o.valor>0&&o.km>0;
+  if(o.ok&&(o.valor/o.km>40||o.valor/o.km<0.15)){o.duvida=true;}
+  return o;
+}
+/* P: {k: minimo por km da oferta, m: minimo por minuto da oferta, c: combustivel por km} */
+function avaliarOferta(o,P){
+  var f=function(n,c){var p=Math.pow(10,c);return (Math.round(n*p)/p).toFixed(c).replace('.',',');};
+  var sep=' · ',nb=String.fromCharCode(160),a={ok:o.ok,nivel:'erro',rkm:0,rh:0,lucro:0,minimo:0,falta:0,aviso:''},L=[],p,s,dur;
+  /* dentro de cada pedaco o espaco nao quebra a linha: "R$ 32/h" e "12,5 km" ficam inteiros no aviso */
+  var junta=function(q){var j;for(j=0;j<q.length;j++){q[j]=q[j].replace(/ /g,nb);}return q.join(sep);};
+  P=P||{};
+  if(!o.ok){
+    s=o.valor>0?'Li o valor (R$ '+f(o.valor,2)+'), mas não a distância.':o.km>0?'Li a distância ('+f(o.km,1)+' km), mas não o valor.':'Não achei valor nem distância na tela.';
+    a.aviso='⚠️ Não consegui ler a oferta\n'+s+'\nTexto lido: '+o.texto.replace(/\s*\n\s*/g,' / ').slice(0,240);
+    return a;
+  }
+  a.rkm=o.valor/o.km;
+  a.rh=o.temMin?o.valor/(o.min/60):0;
+  a.lucro=o.valor-o.km*(P.c>0?P.c:0);
+  a.minimo=Math.max(o.km*(P.k>0?P.k:0),o.temMin?o.min*(P.m>0?P.m:0):0);
+  a.falta=Math.max(0,a.minimo-o.valor);
+  a.nivel=o.duvida?'duvida':!(a.minimo>0)?'sem':a.falta<0.005?'boa':o.valor>=a.minimo*0.9?'quase':'abaixo';
+  s={duvida:'⚠️ CONFIRA',sem:'',boa:'🟢 PASSA',quase:'🟡 QUASE',abaixo:'🔴 ABAIXO'}[a.nivel];
+  p=[];
+  if(s){p.push(s);}
+  p.push('R$ '+f(a.rkm,2)+'/km');
+  if(o.temMin){p.push('R$ '+f(a.rh,0)+'/h');}
+  L.push(junta(p));
+  dur=o.min>=60?Math.floor(o.min/60)+'h'+(o.min%60<10?'0':'')+(o.min%60):o.min+' min';
+  p=['R$ '+f(o.valor,2),f(o.km,1)+' km'];
+  if(o.temMin){p.push(dur);}
+  if(o.nota){p.push('nota '+f(o.nota,2));}else if(o.novo){p.push('passageiro novo');}
+  L.push(junta(p));
+  p=[];
+  if(P.c>0){p.push((a.lucro<0?'Prejuízo R$ ':'Lucro R$ ')+f(Math.abs(a.lucro),2));}
+  if(a.minimo>0){p.push('mínimo R$ '+f(a.minimo,2));}
+  if(o.paradas){p.push(o.paradas+(o.paradas>1?' paradas':' parada'));}
+  if(p.length){L.push(junta(p));}
+  if(o.duvida){L.push(o.motivo||'Leitura duvidosa: compare com a tela.');}
+  a.aviso=L.join('\n');
+  return a;
+}
+/* frase para o iPhone falar, tirada do proprio aviso */
+function falaOferta(aviso){
+  var l=String(aviso==null?'':aviso).split('\n'),n=/(nota\s\d,\d\d|passageiro\snovo)/.exec(l[1]||'');
+  var a=l[0].replace(/·/g,',').replace(/R\$\s?/g,'').replace(/\/km/,' por quilômetro').replace(/\/h/,' por hora')
+    .replace(/[^A-Za-z0-9À-ÿ,. ]/g,' ').replace(/\s+/g,' ').replace(/ ,/g,',').replace(/^[ ,]+|[ ,]+$/g,'').toLowerCase();
+  return a+(n?'. '+n[1].replace(/\s/g,' '):'')+'.';
+}
+// o código colado no Atalho só leva letras e sinais simples: acento e emoji viram código (barra invertida, u e quatro dígitos)
+function soSimples(codigo){
+  var barra=String.fromCharCode(92);
+  return String(codigo).replace(/\r\n?/g,'\n').replace(/[^\t\n\x20-\x7e]/g,function(ch){return barra+'u'+('000'+ch.charCodeAt(0).toString(16)).slice(-4);});
+}
+// código para a ação "Transform Text with JavaScript" do app Actions: recebe o texto lido em $text e devolve o aviso
+function codigoAtalho(P,rotulo){
+  var r6=function(n){return Math.round((n>0?n:0)*1e6)/1e6;};
+  return soSimples('/* Caixa do Volante: leitor de ofertas. '+String(rotulo||'').replace(/\*\//g,'')+' */\n'+
+    numOferta.toString()+'\n'+lerOferta.toString()+'\n'+avaliarOferta.toString()+'\n'+
+    'try{return avaliarOferta(lerOferta($text),'+JSON.stringify({k:r6(P.k),m:r6(P.m),c:r6(P.c)})+').aviso;}catch(e){return "Erro no leitor de ofertas: "+e;}');
+}
+function codigoFala(){return soSimples('/* Caixa do Volante: voz do leitor de ofertas */\n'+falaOferta.toString()+'\nreturn falaOferta($text);');}
 if(typeof module!=='undefined'&&module.exports){module.exports={custoFixoSemana,ratear,diffDias,lotesDe,totaisLote,resultadoOperacao,alugInformado,odometroAtual,manutencoes,reservaAluguel,consumoReal,fechamentoMes,weekStart,normCfg,consumos,cfgOk,derivar,ultimoOdo,planoDe,custoKm,minimos,resultadoDia,
-  resultadoSemana,orcamentoDia,resultadoMes,compararPlanos,porDiaDaSemana,compararCombustivel,tabelaBolso}}
+  resultadoSemana,orcamentoDia,resultadoMes,compararPlanos,porDiaDaSemana,compararCombustivel,tabelaBolso,numOferta,lerOferta,avaliarOferta,falaOferta,soSimples,codigoAtalho,codigoFala}}
 </script>
 
 <script>
@@ -798,6 +943,7 @@ const I={
   list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  phone:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
   trend:'<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
   flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
   up:'<path d="m5 12 7-7 7 7M12 19V5"/>',
@@ -811,7 +957,8 @@ const S={tab:'dia',cfg:null,dias:{},D:{},loaded:{cfg:false,dias:false},data:hoje
   leitura:'',lendo:false,pending:false,accept:'image/*',maxImg:2,maxBytes:0,per:null,addFonte:false,nf:'',
   hist:false,oper:false,bk:{txt:'',out:'',msg:'',conf:false,n:0,soLocal:0},
   alugEd:null,alugV:'',alugMais:false,mnt:{nome:'',cada:'',feito:'',odo:''},mntOk:-1,mntDel:-1,odoEd:false,odoConf:null,fech:null,
-  nv:{repo:'',token:'',msg:'',conf:false,des:false},deslAp:false,deslMsg:'',deslRod:false};
+  nv:{repo:'',token:'',msg:'',conf:false,des:false},deslAp:false,deslMsg:'',deslRod:false,
+  of:{msg:'',msgF:'',out:'',outF:'',passos:false}};
 let db=null,sample=null,podeImagem=false,useLocal=false;
 const podeCompartilhar=!!(navigator.share&&!window.claude); // folha de compartilhar do telefone, só fora do Claude
 
@@ -1635,6 +1782,41 @@ function cardConsumo(){
     ${plano>0&&Math.abs(dif)>=0.08?`<div class="note">O consumo do plano está ${dif<0?'acima':'abaixo'} do real. Atualize o consumo na aba Plano para a estimativa de combustível ficar mais certa.</div>`:''}
     <div class="hint">Conta: ${esc(n1(r.km))} km rodados ÷ ${esc(n1(r.litros,1))} ${un}, em ${r.trechos} ${r.trechos>1?'trechos':'trecho'} entre abastecimentos com ${qts} anotados. Fica mais exato enchendo o ${gnv?'cilindro':'tanque'} sempre até o mesmo ponto.${gnv?' Os km rodados na gasolina ou no etanol entram junto, então o número fica um pouco acima do real.':''}</div>`);
 }
+/* leitor de ofertas: gera o código que o Atalho do iPhone roda para avisar se a oferta da tela passa nos mínimos */
+const OF_EX='R$16,20\n4,93\n8min (3,3km)\n22min (9,2km)'; // oferta de exemplo, para mostrar como o aviso chega
+function ofP(){const x=ctx();return {k:x.m.porKmOferta,m:x.m.porMinOferta,c:x.ck.v}}
+// o código copiado guarda os números do dia da cópia: diferença acima de 2% pede uma cópia nova
+function ofMudou(g,p){const d=(a,b)=>Math.abs((Number(a)||0)-b)>Math.max(0.005,Math.abs(b)*0.02);return d(g.k,p.k)||d(g.m,p.m)||d(g.c,p.c)}
+function cardLeitor(){
+  const p=ofP(),k=S.of,g=lsGet('cv_atalho',null),tem=!!(g&&g.q>0),mudou=tem&&ofMudou(g,p),ex=avaliarOferta(lerOferta(OF_EX),p).aviso;
+  const copiado=t=>t?`<div class="ok" role="status">${ic('check')}<span>${esc(t)}</span></div>`:'';
+  const paraCopiar=(id,t,rot)=>t?`<div class="hint big">A cópia automática não funcionou aqui. Selecione todo o texto abaixo e copie.</div><textarea id="${id}" class="short" readonly aria-label="${rot}">${esc(t)}</textarea>`:'';
+  let h=`<div class="hint big">Com dois toques atrás do iPhone, um Atalho lê a oferta que está na tela da Uber ou da 99 e avisa na hora se ela passa nos seus mínimos.</div>
+    <div class="avx"><div class="avx-h"><b>Ler Oferta</b><span>agora</span></div><pre>${esc(ex)}</pre></div>
+    <div class="hint">Exemplo do aviso para uma oferta de R$ 16,20 com 12,5 km e 30 minutos, somando a busca do passageiro e a viagem. Os números são os seus de hoje: ${esc(brl(p.k))} por km, ${esc(brl(p.m))} por minuto e ${esc(brl(p.c))} de combustível por km.</div>
+    ${mudou?`<div class="note">Os seus números mudaram desde que o código foi copiado: o mínimo por km era ${esc(brl(g.k))} e o por minuto, ${esc(brl(g.m))}. Copie de novo e troque o código no Atalho.</div>`:''}
+    ${copiado(k.msg)}
+    <button id="b_ofCopiar">${ic('copy')}${tem?'Copiar o código de novo':'Copiar o código do Atalho'}</button>
+    ${paraCopiar('t_of',k.out,'Código do Atalho')}
+    ${tem&&!mudou&&!k.msg&&!k.out?`<div class="hint">Código gerado ${esc(quandoTxt(g.q))} com estes mesmos números.</div>`:''}
+    <button class="linkbtn" id="b_ofPassos" aria-expanded="${k.passos?'true':'false'}">${ic('right')}${k.passos?'Fechar o passo a passo':'Como montar o Atalho'}</button>`;
+  if(k.passos)h+=`<ol class="passos">
+      <li>Na App Store, instale o app <a href="https://apps.apple.com/br/app/actions/id1586435171" target="_blank" rel="noopener">Actions, de Sindre Sorhus</a>, e abra uma vez. É gratuito e pede iOS 26 ou mais novo.</li>
+      <li>No app Atalhos, toque em <strong>+</strong> e dê o nome <strong>Ler Oferta</strong>. Se o atalho já existe, abra para editar e apague as ações que vêm depois das duas primeiras.</li>
+      <li>Pela busca, adicione <strong>Fazer Captura de Tela</strong> e, em seguida, <strong>Extrair Texto da Imagem</strong>.</li>
+      <li>Busque por <strong>JavaScript</strong> e adicione <strong>Transform Text with JavaScript</strong>. O primeiro campo deve mostrar o texto extraído da imagem. No campo do código, cole o que você copiou aqui.</li>
+      <li>Adicione <strong>Mostrar Notificação</strong>. O conteúdo deve ser o resultado da ação anterior, que aparece como <strong>Transformed Text</strong>.</li>
+      <li>Em Ajustes, entre em Acessibilidade, Toque, Tocar Atrás, Toque Duplo e escolha <strong>Ler Oferta</strong>.</li>
+      <li>Com uma oferta na tela, dê dois toques atrás do iPhone. Na primeira vez, permita que o atalho use o Actions.</li></ol>
+    <div class="hint big">O aviso sai <strong>verde</strong> quando a oferta passa nos dois mínimos, <strong>amarelo</strong> quando falta menos de 10% e <strong>vermelho</strong> quando fica abaixo. O lucro é o valor da oferta menos o combustível dos km. Se os números lidos não fizerem sentido, o aviso pede para conferir.</div>
+    <div class="hint">A leitura foi montada com ofertas da Uber e da 99. Se a tela de um dos apps mudar, o aviso diz que não conseguiu ler e mostra o texto lido: guarde um print dele para o leitor ser ajustado.</div>
+    <h3>Para ouvir o resultado</h3>
+    <div class="hint big">Depois de Mostrar Notificação, adicione outra ação <strong>Transform Text with JavaScript</strong>. No primeiro campo, escolha o resultado da primeira (Transformed Text) e, no código, cole o código da voz. Por último, adicione <strong>Falar Texto</strong>.</div>
+    ${copiado(k.msgF)}
+    <button id="b_ofFala">${ic('copy')}Copiar o código da voz</button>
+    ${paraCopiar('t_ofF',k.outF,'Código da voz')}`;
+  return sec('phone','b','Leitor de ofertas no iPhone',h);
+}
 function renderRua(){
   if(!cfgOk(S.cfg))return semPlano();
   const m=ctx().m,t=tabelaBolso(m),temGnv=consumos(S.cfg).n>0; // com o consumo no GNV informado, ele entra na comparação de combustíveis
@@ -1645,7 +1827,7 @@ function renderRua(){
   <div class="pocket">
     <table><thead><tr><th>Distância</th><th>Mínimo</th></tr></thead><tbody>${t.kms.map(r=>`<tr><td>${r.k} km</td><td>${esc(brl(r.v))}</td></tr>`).join('')}</tbody></table>
     <table><thead><tr><th>Tempo</th><th>Mínimo</th></tr></thead><tbody>${t.mins.map(r=>`<tr><td>${r.t} min</td><td>${esc(brl(r.v))}</td></tr>`).join('')}</tbody></table>
-  </div>`)+
+  </div>`)+cardLeitor()+
   sec('fuel','a',temGnv?'Etanol, gasolina ou GNV':'Etanol ou gasolina',`<div class="grid2">${money('p_e','Etanol, por litro',S.precos.p_e)}${money('p_g','Gasolina, por litro',S.precos.p_g)}${temGnv?money('p_n','GNV, por m³',S.precos.p_n):''}</div><div id="fuelOut" class="stack"></div>`)+
   cardConsumo()+cardManutencao();
 }
@@ -1997,7 +2179,7 @@ function render(force){
   updOdo();updRec();updLit();updSim();updFuel();updPer();updCarro();
 }
 function go(tab){S.tab=tab;S.msg='';clearErr();S.copia=null;S.confirmDel=false;S.pendCfg=null;S.addFonte=false;S.hist=false;S.bk.conf=false;S.bk.msg='';S.bk.out='';
-  S.alugEd=null;S.mntOk=-1;S.mntDel=-1;S.odoEd=false;S.odoConf=null;S.fech=null;S.nv.conf=false;S.nv.des=false;S.nv.msg='';S.deslAp=false;S.deslMsg='';render(true);window.scrollTo(0,0)}
+  S.alugEd=null;S.mntOk=-1;S.mntDel=-1;S.odoEd=false;S.odoConf=null;S.fech=null;S.nv.conf=false;S.nv.des=false;S.nv.msg='';S.deslAp=false;S.deslMsg='';S.of.msg='';S.of.msgF='';S.of.out='';S.of.outF='';render(true);window.scrollTo(0,0)}
 function setData(d){const hoje=hojeStr();S.data=d>hoje?hoje:d;S.draft=null;lsDel('cv_draft');S.msg='';clearErr();S.copia=null;S.confirmDel=false;S.leitura='';render(true)}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
 $('#regua').addEventListener('click',e=>{if(e.target.closest('#b_saldo')){S.oper=true;go('mes')}}); // o saldo do topo abre a operação inteira
@@ -2166,6 +2348,21 @@ const A={
   },
   b_hist(){S.hist=true;S.per=null;clearErr();S.msg='';render(true);window.scrollTo(0,0)},
   b_histSair(){S.hist=false;clearErr();S.msg='';render(true);window.scrollTo(0,0)},
+  // leitor de ofertas: o código leva os mínimos e o custo do combustível de hoje
+  async b_ofCopiar(){
+    // o cabeçalho vai sem acento e sem espaço especial, para ficar legível dentro do código
+    const p=ofP(),d=new Date(),rs=n=>'R$ '+(isFinite(n)?n:0).toFixed(2).replace('.',',');
+    const t=codigoAtalho(p,'Gerado em '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+'. Minimos: '+rs(p.k)+' por km e '+rs(p.m)+' por minuto. Combustivel: '+rs(p.c)+' por km.');
+    lsSet('cv_atalho',{k:p.k,m:p.m,c:p.c,q:Date.now()});S.of.msgF='';S.of.outF='';
+    try{await navigator.clipboard.writeText(t);S.of.out='';S.of.msg='Código copiado. No atalho, cole na ação “Transform Text with JavaScript”, no lugar do código antigo se já houver um.';render(true)}
+    catch(err){S.of.out=t;S.of.msg='';render(true);const ta=$('#t_of');if(ta){ta.focus();ta.select()}}
+  },
+  async b_ofFala(){
+    const t=codigoFala();S.of.msg='';S.of.out='';
+    try{await navigator.clipboard.writeText(t);S.of.outF='';S.of.msgF='Código da voz copiado. Cole na segunda ação “Transform Text with JavaScript” do atalho.';render(true)}
+    catch(err){S.of.outF=t;S.of.msgF='';render(true);const ta=$('#t_ofF');if(ta){ta.focus();ta.select()}}
+  },
+  b_ofPassos(){S.of.passos=!S.of.passos;render(true)},
   async b_bkCopiar(){
     const t=textoBackup();clearErr();lsSet('cv_bk_quando',Date.now());avisoLocal();
     try{await navigator.clipboard.writeText(t);S.bk.out='';S.bk.msg='Cópia de segurança copiada. Cole em um lugar seguro, como as Notas do telefone.';render(true)}

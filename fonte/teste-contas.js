@@ -335,6 +335,127 @@ eq('comparar so gasolina e GNV', cmp2.melhor, 'GNV'); eq('comparar so gasolina e
 eq('comparar sem GNV no carro: preco do GNV e ignorado', c.compararCombustivel(cfg, 3.9, 6, 4.5).cN, 0);
 eq('comparar: um preco so nao basta', c.compararCombustivel(c.normCfg({ consumoGnv: 12.5 }), 0, 0, 4.5), null);
 
+// Leitor de ofertas: texto que o Atalho do iPhone lê da tela da Uber e da 99.
+// As quatro primeiras amostras seguem leituras de verdade, linha por linha, com os endereços trocados por nomes inventados.
+const OF1 = `× Não afeta a TA
+MERCADO DA PRAÇA
+• Corrida longa
+Dinheiro
+R$16,20
+• Taxa de deslocamento R$1,11
+e 4,93 • 419 corridas
+• Perfil Premium
+• 8min (3,3km)
+Rua Um, Bairro Novo, Cidade Alta - RJ o 1
+parada(s)
+• 22min (9,2km)
+Rua Dois
+Centro, 651,`;
+const OF2corte = `Academia Central
+Av. Sete C
+Paróquia São Jo
+Hospit
+Av. Oito
+ESCOLA MUNICIPAL DO BAIRRO
+Toque para aceitar a corrida
+Bairro тиса
+R$7,66
+R$2,03/km
+• R$0,16 incluídos • R$1,55
+e Passageiro novo
+5min (662m)
+Hospital do Bairro`;
+const OF2 = OF2corte + '\n• 9min (3,1km)\nRua Três, 120';
+const OF3 = `Cidade Baixa c
+• UberX
+US$22
+* 4,96
+3 minutos (0.7 km) de distância
+Av. Quatro,
+Bairro Velho
+Viagem de 20 minutos (11.8 km)
+R. Cinco, 201 -
+Vila Seis, Cidade Baixa - SP,
+01234-567,
+Brasil
+Selecionar`;
+const OF4 = `Tocar Atras
+Ler Oferta
+Morro Azul
+Porto
+O口
+loscoso
+Prainha
+Vila Nova
+ONTE
+• Seu Preço
+Exclusivo
+R$ 25,34
+* 5,00 +R$ 5,75 incluído
+1 min (0.2 km) de distância
+R. Nove, Centro (Porto)
+Viagem de 14 minutos (6.1 km)
+Avenida Dez, 200 -`;
+const PO = { k: m.porKmOferta, m: m.porMinOferta, c: ck.v };
+const oferta = (nome, txt, exp) => { const o = c.lerOferta(txt), a = c.avaliarOferta(o, PO); for (const k in exp) eq('oferta ' + nome + ': ' + k, k in o ? o[k] : a[k], exp[k]); return a; };
+const a1 = oferta('99 corrida longa', OF1, { ok: true, valor: 16.2, km: 12.5, min: 30, nota: 4.93, corridas: 419, paradas: 1, novo: false, duvida: false, rkm: 1.296, rh: 32.4, lucro: 9.95, minimo: 12.5 * m.porKmOferta, nivel: 'abaixo' });
+const sp = s => s.replace(/[^\S\n]/g, ' '); // no aviso, o espaço dentro de cada pedaço é o que não quebra a linha: aqui ele vira espaço comum para comparar
+eq('oferta 99: primeira linha do aviso', sp(a1.aviso).split('\n')[0], '🔴 ABAIXO · R$ 1,30/km · R$ 32/h');
+eq('oferta 99: segunda linha do aviso', sp(a1.aviso).split('\n')[1], 'R$ 16,20 · 12,5 km · 30 min · nota 4,93');
+eq('oferta 99: terceira linha traz lucro, minimo e parada', /^Lucro R\$ 9,95 · mínimo R\$ 32,5\d · 1 parada$/.test(sp(a1.aviso).split('\n')[2]), true);
+eq('oferta 99: aviso em tres linhas', a1.aviso.split('\n').length, 3);
+eq('oferta: dentro de cada pedaco o espaco nao quebra a linha', a1.aviso.split('\n')[0].indexOf('R$' + String.fromCharCode(160) + '32/h') > 0 && a1.aviso.indexOf('12,5' + String.fromCharCode(160) + 'km') > 0, true);
+eq('oferta: entre os pedacos o espaco e comum, para a linha quebrar ali', a1.aviso.split('\n')[0].indexOf(' · R$') > 0, true);
+oferta('99 passageiro novo, busca em metros', OF2, { ok: true, valor: 7.66, km: 3.762, min: 14, nota: 0, novo: true, duvida: false, rkm: 7.66 / 3.762, minimo: 14 * m.porMinOferta, nivel: 'abaixo' });
+const a2c = oferta('99 com um trecho so', OF2corte, { ok: true, valor: 7.66, km: 0.662, min: 5, duvida: true, nivel: 'duvida' });
+eq('oferta com um trecho so: pede para conferir', /CONFIRA/.test(a2c.aviso) && /Só achei um trecho/.test(a2c.aviso), true);
+oferta('Uber com US$ e ponto', OF3, { ok: true, valor: 22, km: 12.5, min: 23, nota: 4.96, novo: false, duvida: false, rkm: 1.76, nivel: 'abaixo' });
+const a4 = oferta('Uber preco exclusivo', OF4, { ok: true, valor: 25.34, km: 6.3, min: 15, nota: 5, duvida: false, rkm: 25.34 / 6.3, rh: 101.36, lucro: 25.34 - 3.15, nivel: 'boa' });
+eq('oferta Uber: primeira linha do aviso', sp(a4.aviso).split('\n')[0], '🟢 PASSA · R$ 4,02/km · R$ 101/h');
+eq('oferta quase no minimo', c.avaliarOferta(c.lerOferta('R$30,00\ne 4,93\n8min (3,3km)\n22min (9,2km)'), PO).nivel, 'quase');
+eq('oferta sem os minimos: so os numeros', sp(c.avaliarOferta(c.lerOferta(OF1), {}).aviso).split('\n')[0], 'R$ 1,30/km · R$ 32/h');
+// formatos que ainda não apareceram em leitura de verdade: a leitura não pode quebrar
+oferta('Uber com horas', 'UberX\nR$ 85,00\n* 4,80\n12 min (4.5 km) de distância\nRua A\nViagem de 1 h 5 min (62.3 km)\nRua B', { valor: 85, km: 66.8, min: 77, nota: 4.8, duvida: false });
+oferta('Uber hora por extenso', 'R$ 120,50\n★ 4,75\n5 minutos (1.2 km) de distância\nViagem de 1 hora e 20 minutos (88.4 km)', { valor: 120.5, km: 89.6, min: 85, nota: 4.75 });
+oferta('distancia na linha de baixo', 'R$ 40,00\n* 4,90\n5 minutos (1.0 km) de distância\nViagem de 1 hora e 20 minutos\n(39.0 km)', { valor: 40, km: 40, min: 85 });
+oferta('R$ lido como RS', 'RS 16,20\ne 4,93 • 419 corridas\n8min (3,3km)\n22min (9,2km)', { valor: 16.2, km: 12.5, min: 30, nota: 4.93 });
+oferta('extra sozinho na linha', 'R$7,66\nR$2,03/km\n• R$0,16 incluídos\n• R$1,55\ne Passageiro novo\n5min (662m)\n• 9min (3,1km)', { valor: 7.66, km: 3.762, novo: true });
+oferta('ganhos do dia no alto da tela', 'R$ 152,30\nRua 1\nRua 2\nRua 3\nRua 4\nRua 5\nRua 6\nRua 7\nRua 8\n• UberX\nR$ 22,40\n* 4,96\n3 minutos (0.7 km) de distância\nViagem de 20 minutos (11.8 km)', { valor: 22.4, km: 12.5, nota: 4.96 });
+oferta('distancia antes do tempo', 'R$ 18,00\n4,91\n3,3 km · 8 min\n9,2 km · 22 min', { valor: 18, km: 12.5, min: 30, nota: 4.91, duvida: false });
+oferta('valor com milhar', 'R$ 1.250,00\n* 4,99\n10 min (3.0 km) de distância\nViagem de 5 h 30 min (420.5 km)', { valor: 1250, km: 423.5, min: 340 });
+oferta('virgula perdida na distancia', 'R$16,20\ne 4,93\n8min (33km)\n22min (9,2km)', { duvida: true, nivel: 'duvida' });
+oferta('aviso da leitura anterior ainda na tela', 'Ler Oferta\n' + a1.aviso + '\n' + OF4, { valor: 25.34, km: 6.3, min: 15, nota: 5, paradas: 0, duvida: false, nivel: 'boa' });
+const semOferta = oferta('sem oferta na tela', 'Você está online\nProcurando viagens\n12:40', { ok: false, nivel: 'erro' });
+eq('sem oferta: aviso diz que nao leu e mostra o texto', /^⚠️ Não consegui ler a oferta\nNão achei valor nem distância na tela\.\nTexto lido: Você está online \/ Procurando viagens/.test(semOferta.aviso), true);
+oferta('so o valor', 'UberX\nR$ 22,40\n* 4,96\nRua A', { ok: false, valor: 22.4, nivel: 'erro' });
+oferta('texto vazio', '', { ok: false });
+eq('oferta: nota nao confunde com dinheiro', c.lerOferta('R$ 4,50\n3 min (1.0 km)\n10 min (2.0 km)').nota, 0);
+eq('oferta: nota nao confunde com dinamico', c.lerOferta('R$ 14,50\n1,50x\n* 4,88\n3 min (1.0 km)\n10 min (2.0 km)').nota, 4.88);
+eq('oferta: vale a nota mais perto dos trechos', c.lerOferta('Promo 3,50\nR$ 14,50\n* 4,88\n3 min (1.0 km)\n10 min (2.0 km)').nota, 4.88);
+eq('oferta: valor por km nao vira valor da corrida', c.lerOferta('R$ 3,10 por km\nR$ 14,50\n3 min (1.0 km)\n10 min (2.0 km)').valor, 14.5);
+eq('oferta: prejuizo quando o combustivel passa do valor', /Prejuízo R\$ 4,00/.test(sp(c.avaliarOferta(c.lerOferta('R$ 6,00\n10 min (5.0 km)\n20 min (15.0 km)'), PO).aviso)), true);
+eq('oferta: o proprio aviso, lido de volta da tela, nao vira oferta', c.lerOferta('Ler Oferta\n' + sp(a1.aviso)).ok, false);
+// o código que vai para o Atalho roda como o app Actions roda: texto lido em $text, resposta com return
+const codAt = c.codigoAtalho(PO, 'Gerado em 09/12/2026. Mínimos: R$ 2,61 por km e R$ 1,01 por minuto.');
+const rodaAt = (codigo, txt) => new Function('$text', codigo)(txt);
+const PA = JSON.parse(/lerOferta\(\$text\),(\{[^}]*\})\)/.exec(codAt)[1]); // os números como foram escritos dentro do código (seis casas)
+const avisoPA = txt => c.avaliarOferta(c.lerOferta(txt), PA).aviso;
+eq('codigo do Atalho: leva o minimo por km do plano', PA.k, PO.k, 1e-6); eq('codigo do Atalho: leva o minimo por minuto', PA.m, PO.m, 1e-6); eq('codigo do Atalho: leva o combustivel por km', PA.c, PO.c, 1e-6);
+eq('codigo do Atalho: mesmo aviso da pagina (99)', rodaAt(codAt, OF1), avisoPA(OF1));
+eq('codigo do Atalho: mesmo aviso da pagina (Uber)', rodaAt(codAt, OF4), avisoPA(OF4));
+eq('codigo do Atalho: mesmo aviso quando nao le', rodaAt(codAt, 'Você está online'), avisoPA('Você está online'));
+eq('codigo do Atalho: continua valendo sem as quebras de linha', rodaAt(codAt.replace(/\n/g, ' '), OF3), avisoPA(OF3));
+eq('codigo do Atalho: so letras e sinais simples', /^[\t\n -~]*$/.test(codAt), true);
+eq('codigo do Atalho: roda em modo estrito', new Function('$text', '"use strict";' + codAt)(OF1), avisoPA(OF1));
+eq('codigo do Atalho: entrada que nao e texto', /Não consegui ler/.test(rodaAt(codAt, undefined)), true);
+eq('codigo do Atalho: cabecalho nao fecha o comentario antes da hora', rodaAt(c.codigoAtalho(PO, 'a */ return 1; /*'), OF1), avisoPA(OF1));
+const codFala = c.codigoFala();
+eq('fala: tirada do aviso', c.falaOferta(a4.aviso), 'passa, 4,02 por quilômetro, 101 por hora. nota 5,00.');
+eq('fala: passageiro novo', c.falaOferta(c.avaliarOferta(c.lerOferta(OF2), PO).aviso), 'abaixo, 2,04 por quilômetro, 33 por hora. passageiro novo.');
+eq('fala: quando nao leu', c.falaOferta(semOferta.aviso), 'não consegui ler a oferta.');
+eq('fala: codigo roda igual', rodaAt(codFala, rodaAt(codAt, OF4)), c.falaOferta(a4.aviso));
+eq('fala: so letras e sinais simples', /^[\t\n -~]*$/.test(codFala), true);
+
 console.log(fails ? fails + ' FALHAS' : 'TODAS AS CONTAS CONFEREM');
 
 // harness para o navegador: página + armazenamento e leitura de imagem simulados
