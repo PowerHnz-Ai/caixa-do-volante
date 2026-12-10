@@ -194,18 +194,67 @@ const dc = {
   '2026-12-03': { uber: 300, km: 260, abast: 240, abastL: 40 },
   '2026-12-04': { uber: 300, km: 220, abast: 110, abastL: 20 },
 };
-const cr = c.consumoReal(c.derivar(dc));
-eq('consumo real: km/L', cr.kmL, 12); eq('consumo real: km', cr.km, 720); eq('consumo real: litros', cr.litros, 60); eq('consumo real: abastecimentos', cr.n, 3);
-eq('consumo real: preco medio do litro', cr.precoMedio, 530 / 90); eq('consumo real: custo por km', cr.custoKm, 530 / 90 / 12);
-eq('consumo real: um abastecimento nao basta', c.consumoReal(c.derivar({ '2026-12-01': { km: 300, abast: 100, abastL: 20 } })).ok, false);
-const cq = c.consumoReal(c.derivar(Object.assign({}, dc, { '2026-12-02': { uber: 300, km: 240, abast: 100 } })));
-eq('consumo real: abastecimento sem litros interrompe o trecho', cq.km, 220); eq('consumo real: trecho restante', cq.kmL, 11);
-const dt = {}; [[1, 30], [2, 25], [3, 25], [4, 25], [5, 30], [6, 32]].forEach(x => { dt['2026-12-0' + x[0]] = { km: 300, abast: x[1] * 6, abastL: x[1] }; });
-const ct = c.consumoReal(c.derivar(dt));
-eq('consumo: trechos', ct.trechos, 5); eq('consumo: media anterior', ct.anterior, 12); eq('consumo: media recente', ct.recente, 600 / 62); eq('consumo piorou', ct.piorou, true);
-const dp = {}; [[1, 30], [2, 8], [3, 8], [4, 8], [5, 12], [6, 12]].forEach(x => { dp['2026-12-0' + x[0]] = { km: 100, abast: x[1] * 6, abastL: x[1] }; });
-const cp = c.consumoReal(c.derivar(dp));
-eq('consumo: trechos curtos tem media', cp.recente, 200 / 24); eq('consumo: trechos curtos nao acusam piora', cp.piorou, false);
+// cada abastecimento é medido pelo que o carro rodou depois dele: os 30 L renderam 500 km (dias 2 e 3) e os 40 L, 220 km (dia 4)
+const cr = c.consumoReal(c.derivar(dc)).gasolina;
+eq('consumo real: km/L', cr.kmL, 720 / 70); eq('consumo real: km', cr.km, 720); eq('consumo real: litros', cr.litros, 70); eq('consumo real: abastecimentos', cr.n, 3); eq('consumo real: trechos', cr.trechos, 2);
+eq('consumo real: preco medio do litro', cr.precoMedio, 530 / 90); eq('consumo real: custo por km', cr.custoKm, 530 / 90 / (720 / 70));
+eq('consumo real: lancamento antigo com litros e sem marca vale como gasolina', c.consumoReal(c.derivar(dc)).etanol.n, 0);
+eq('consumo real: com o plano no etanol, o lancamento antigo vale como etanol', c.consumoReal(c.derivar(dc), 'etanol').etanol.kmL, 720 / 70);
+eq('consumo real: um abastecimento nao basta', c.consumoReal(c.derivar({ '2026-12-01': { km: 300, abast: 100, abastL: 20 } })).gasolina.ok, false);
+const crA = c.consumoReal(c.derivar(dc)).aberto;
+eq('consumo real: o ultimo abastecimento fica em aberto', crA.id, '2026-12-04'); eq('consumo real: em aberto, litros', crA.q, 20); eq('consumo real: em aberto, km rodados', crA.km, 0);
+const cq = c.consumoReal(c.derivar(Object.assign({}, dc, { '2026-12-02': { uber: 300, km: 240, abast: 100 } }))).gasolina;
+eq('consumo real: abastecimento sem litros encerra o trecho anterior', cq.km, 460); eq('consumo real: e nao abre um trecho novo', cq.trechos, 2); eq('consumo real: litros dos trechos que valem', cq.litros, 70);
+const dt = {}; [[1, 25], [2, 25], [3, 25], [4, 25], [5, 32], [6, 30]].forEach(x => { dt['2026-12-0' + x[0]] = { km: 300, abast: x[1] * 6, abastL: x[1] }; });
+const ct = c.consumoReal(c.derivar(dt)).gasolina;
+eq('consumo: trechos', ct.trechos, 5); eq('consumo: media anterior', ct.anterior, 12); eq('consumo: media recente', ct.recente, 600 / 57); eq('consumo piorou', ct.piorou, true); eq('consumo: medida firme', ct.firme, true);
+const dp = {}; [[1, 8], [2, 8], [3, 8], [4, 8], [5, 12], [6, 12]].forEach(x => { dp['2026-12-0' + x[0]] = { km: 100, abast: x[1] * 6, abastL: x[1] }; });
+const cp = c.consumoReal(c.derivar(dp)).gasolina;
+eq('consumo: trechos curtos tem media', cp.recente, 200 / 20); eq('consumo: trechos curtos nao acusam piora', cp.piorou, false);
+
+// gasolina e etanol no mesmo tanque: cada abastecimento leva a marca do combustível, e cada combustível tem o seu consumo
+const dm = {
+  '2026-12-01': { km: 180, abast: 120, abastL: 30, abastT: 'etanol' },
+  '2026-12-02': { km: 110 },
+  '2026-12-03': { km: 100, abast: 150, abastL: 25, abastT: 'gasolina' },
+  '2026-12-04': { km: 130 },
+  '2026-12-05': { km: 120, abast: 120, abastL: 20, abastT: 'gasolina' },
+  '2026-12-06': { km: 100 },
+  '2026-12-07': { km: 100, abast: 112, abastL: 28, abastT: 'etanol' },
+  '2026-12-08': { km: 98 },
+  '2026-12-09': { km: 98, abast: 120, abastL: 30, abastT: 'etanol' },
+  '2026-12-10': { km: 105 },
+  '2026-12-11': { km: 105, abast: 150, abastL: 25, abastT: 'gasolina' },
+  '2026-12-12': { km: 125 },
+  '2026-12-13': { km: 125, abast: 132, abastL: 22, abastT: 'gasolina' },
+};
+const DM = c.derivar(dm), RM = c.consumoReal(DM, 'gasolina');
+eq('dois combustiveis: etanol em km/L', RM.etanol.kmL, 7); eq('dois combustiveis: km do etanol', RM.etanol.km, 616); eq('dois combustiveis: litros do etanol', RM.etanol.litros, 88); eq('dois combustiveis: trechos do etanol', RM.etanol.trechos, 3);
+eq('dois combustiveis: gasolina em km/L', RM.gasolina.kmL, 10); eq('dois combustiveis: km da gasolina', RM.gasolina.km, 700); eq('dois combustiveis: litros da gasolina', RM.gasolina.litros, 70);
+eq('dois combustiveis: preco medio do etanol', RM.etanol.precoMedio, 4); eq('dois combustiveis: preco medio da gasolina', RM.gasolina.precoMedio, 6);
+eq('dois combustiveis: custo por km no etanol', RM.etanol.custoKm, 4 / 7); eq('dois combustiveis: custo por km na gasolina', RM.gasolina.custoKm, 0.6);
+eq('dois combustiveis: medidas firmes', RM.etanol.firme && RM.gasolina.firme, true); eq('dois combustiveis: sem GNV', RM.gnv.n, 0);
+eq('dois combustiveis: lista de trechos', RM.lista.length, 6); eq('dois combustiveis: o trecho leva o combustivel do abastecimento que o abriu', RM.lista[0].t, 'etanol'); eq('dois combustiveis: km do primeiro trecho', RM.lista[0].km, 210);
+eq('dois combustiveis: em aberto', RM.aberto.t + ' ' + RM.aberto.q, 'gasolina 22');
+eq('abastecimento: combustivel marcado no dia', DM['2026-12-07'].abastT, 'etanol'); eq('abastecimento: dia antigo sem marca', D['2026-11-23'].abastT, '');
+eq('abastecimento: marca desconhecida e ignorada', c.derivar({ '2026-12-01': { km: 10, abast: 50, abastT: 'diesel' } })['2026-12-01'].abastT, '');
+eq('tipo do abastecimento: o marcado', c.tipoAbast({ abast: 50, abastT: 'etanol' }, 'gasolina'), 'etanol'); eq('tipo: antigo com litros, no plano a GNV, e liquido', c.tipoAbast({ abast: 50, abastL: 10 }, 'gnv'), 'gasolina');
+eq('tipo: antigo so com o valor segue o plano', c.tipoAbast({ abast: 50 }, 'gnv'), 'gnv'); eq('tipo: antigo com litros no plano a etanol', c.tipoAbast({ abast: 50, abastL: 10 }, 'etanol'), 'etanol');
+// consumo que vale nas contas: o medido, quando a medida é firme e não foge do razoável; senão o do plano
+const flex = c.normCfg(Object.assign({}, cfg, { consumoGas: 12, consumoEta: 0, combTipo: 'gasolina', precoComb: 6 }));
+const uso = c.consumosEmUso(flex, RM);
+eq('em uso: gasolina medida', uso.g, 10); eq('em uso: etanol medido', uso.e, 7); eq('em uso: marcas de medido', uso.medido.g && uso.medido.e && !uso.medido.n, true);
+eq('em uso: sem medida vale o plano', c.consumosEmUso(flex, c.consumoReal(D, 'gasolina')).g, 12); eq('em uso: sem medida, etanol pela regra dos 70%', c.consumosEmUso(flex, c.consumoReal(D, 'gasolina')).e, 8.4);
+const usoLonge = c.consumosEmUso(c.normCfg(Object.assign({}, flex, { consumoGas: 30 })), RM);
+eq('em uso: medida muito longe do plano nao vale', usoLonge.g, 30); eq('em uso: marca de longe do plano', usoLonge.longe.g, true); eq('em uso: longe do plano nao e medido', usoLonge.medido.g, false);
+const soGas = c.consumoReal(c.derivar(dt), 'gasolina');
+eq('em uso: etanol sem medida acompanha a gasolina medida', c.consumosEmUso(flex, soGas).e, soGas.gasolina.kmL * 0.7);
+eq('em uso: etanol informado no plano continua valendo', c.consumosEmUso(c.normCfg(Object.assign({}, flex, { consumoEta: 9 })), soGas).e, 9);
+eq('em uso: medida ainda fraca nao vale', c.consumosEmUso(flex, c.consumoReal(c.derivar(dc), 'gasolina')).medido.g, false);
+eq('custo por km estimado com o consumo medido', c.custoKm(flex, DM).v, 0.6); eq('custo por km: marca de medido', c.custoKm(flex, DM).medido, true); eq('custo por km sem medida: consumo do plano', c.custoKm(flex, D).medido, false);
+const cmpM = c.compararCombustivel(flex, 4, 6, 0, uso);
+eq('comparar com o consumo medido: etanol', cmpM.cE, 4 / 7); eq('comparar com o consumo medido: gasolina', cmpM.cG, 0.6); eq('comparar com o consumo medido: melhor', cmpM.melhor, 'etanol'); eq('comparar com o consumo medido: ate quanto compensa', cmpM.limite, 0.7);
+eq('comparar sem passar o consumo em uso: o do plano', c.compararCombustivel(flex, 4, 6, 0).cG, 0.5);
 eq('litros do dia', c.derivar({ '2026-12-01': { km: 10, abast: 100, abastL: 17.5 } })['2026-12-01'].abastL, 17.5); eq('dia antigo sem litros', D['2026-11-23'].abastL, 0);
 
 // fechamento do mês
@@ -319,13 +368,14 @@ const dg = {
 };
 const DG = c.derivar(dg);
 eq('GNV: gasto do dia soma o tanque liquido', DG['2026-12-02'].abast, 75); eq('GNV: valor do GNV separado', DG['2026-12-02'].abastP, 45); eq('GNV: abastecimento marcado', DG['2026-12-02'].abastGnv, true);
-const crg = c.consumoReal(DG, true);
-eq('GNV: consumo real em km por m3', crg.kmL, (240 + 260 + 220) / (10 + 20 + 18)); eq('GNV: preco medio do m3', crg.precoMedio, (54 + 45 + 90 + 81) / 60); eq('GNV: trechos', crg.trechos, 3);
+const RG = c.consumoReal(DG, 'gnv'), crg = RG.gnv;
+eq('GNV: consumo real em km por m3', crg.kmL, (240 + 260 + 220) / (12 + 10 + 20)); eq('GNV: preco medio do m3', crg.precoMedio, (54 + 45 + 90 + 81) / 60); eq('GNV: trechos', crg.trechos, 3);
 eq('GNV: a gasolina do tanque nao interrompe o trecho', crg.ok, true);
-eq('GNV: medidas de GNV nao entram no consumo por litro', c.consumoReal(DG, false).ok, false);
-eq('litros nao entram no consumo do GNV', c.consumoReal(c.derivar(dc), true).ok, false);
-const mist = c.consumoReal(c.derivar(Object.assign({}, dg, { '2026-12-03': { uber: 300, km: 260, abast: 180, abastL: 30 } })), true);
-eq('GNV: abastecimento de outro combustivel interrompe o trecho', mist.trechos, 1);
+eq('GNV: medidas de GNV nao entram no consumo por litro', RG.gasolina.ok || RG.etanol.ok, false);
+eq('litros nao entram no consumo do GNV', c.consumoReal(c.derivar(dc), 'gnv').gnv.ok, false);
+const mist = c.consumoReal(c.derivar(Object.assign({}, dg, { '2026-12-03': { uber: 300, km: 260, abast: 180, abastL: 30, abastT: 'gasolina' } })), 'gnv');
+eq('GNV: gasolina posta no meio nao interrompe o trecho do gas', mist.gnv.trechos, 2); eq('GNV: o trecho segue ate o proximo abastecimento de gas', mist.gnv.km, 720);
+eq('GNV: com o carro no gas, a gasolina nao tem consumo medido', mist.gasolina.trechos, 0);
 eq('GNV: custo real por km entra com tudo o que foi gasto', (function () { let km = 0, ab = 0; for (const k in DG) { km += DG[k].kmTot; ab += DG[k].abast; } return ab / km; })(), 300 / 970);
 const cmp3 = c.compararCombustivel(c.normCfg({ consumoGas: 12, consumoGnv: 12.5 }), 3.9, 6, 4.5);
 eq('comparar: GNV mais barato', cmp3.melhor, 'GNV'); eq('comparar: custo do GNV por km', cmp3.cN, 0.36); eq('comparar: segundo lugar', cmp3.segundo, 'etanol');

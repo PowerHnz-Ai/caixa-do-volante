@@ -4,7 +4,7 @@ Controle financeiro para motorista de aplicativo: lançamento diário de receita
 
 Serve para três situações, escolhidas no plano: carro alugado com limite de km (com o excedente cobrado à parte), carro alugado com km livre e carro próprio ou financiado (parcela, seguro, IPVA e manutenção no lugar do aluguel). Quem mora longe de onde trabalha informa o deslocamento de casa até a área de trabalho: esses km saem dos km de trabalho e aparecem como despesa, e o tempo do trajeto entra no rendimento por hora.
 
-Também faz o fechamento do mês, mostra a evolução semana a semana em gráficos, avisa da manutenção pelo hodômetro, calcula o consumo real pelo que foi abastecido (litros, ou metros cúbicos no GNV), compara etanol, gasolina e GNV pelos preços do posto, lembra de separar o aluguel e aceita o valor cobrado em cada semana quando ele foge do valor do plano.
+Também faz o fechamento do mês, mostra a evolução semana a semana em gráficos, avisa da manutenção pelo hodômetro, mede o consumo real de cada combustível (em cada abastecimento o motorista marca se pôs gasolina, etanol ou GNV, e o app divide os km rodados até o abastecimento seguinte pela quantidade posta), passa a usar essa medida nas contas quando ela fica firme, compara etanol, gasolina e GNV pelos preços do posto, lembra de separar o aluguel e aceita o valor cobrado em cada semana quando ele foge do valor do plano.
 
 É um app de página única que se instala na tela de início do telefone e funciona sem internet.
 
